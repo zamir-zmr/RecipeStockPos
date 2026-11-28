@@ -7412,6 +7412,7 @@ async function runSalesExport() {
     }
     db.ref('finished_goods').on('value',function(s){ finCache=s.val()||{}; send(); });
     var recList=[], priceList=[], _rsT=0;
+    window._getRecipes=function(){ return recList; };
     function _arr(v){ v=v||[]; return Array.isArray(v)?v:Object.keys(v).map(function(k){return v[k];}); }
     function scheduleRecipeSync(){ clearTimeout(_rsT); _rsT=setTimeout(recipeToPos,900); }
     function recipeToPos(){
@@ -7444,6 +7445,7 @@ async function runSalesExport() {
         recList=_arr(s.val()); recNames={};
         recList.forEach(function(r){ if(r&&r.name) recNames[_n(r.name)]=1; });
         send(); scheduleRecipeSync();
+        try{ if(window._onStocksChanged) window._onStocksChanged(); }catch(e){}
     });
     db.ref('recipe/shared_price_list').on('value',function(s){ priceList=_arr(s.val()); scheduleRecipeSync(); });
     db.ref('recipe_products').on('value',function(s){ rpCache=s.val()||{}; send(); scheduleRecipeSync(); });
@@ -8897,9 +8899,12 @@ body.mode-rec, body.mode-rec *{transition:none !important;animation:none !import
   function pf(){ var f=document.getElementById('posFrame'); return f&&f.contentWindow; }
   function push(){
     if(!open) return;
-    var st=window._getStocks?window._getStocks():{}, cs=window._getCats?window._getCats():{}, items=[];
+    var st=window._getStocks?window._getStocks():{}, rl=window._getRecipes?window._getRecipes():[], items=[], rmap={};
+    function nn(x){ return String(x==null?'':x).replace(/\s+/g,' ').trim().toLowerCase(); }
+    rl.forEach(function(r){ if(r&&r.name) rmap[nn(r.name)]=r; });
     Object.keys(st).forEach(function(id){ var x=st[id]; if(!x||!x.name) return;
-      items.push({id:id,name:x.name,cat:(cs[x.catId]||{}).name||'',photo:x.img||'',hidden:!!x.posHidden}); });
+      var r=rmap[nn(x.name)]; if(!r) return;   // recipe items only
+      items.push({id:id,name:x.name,cat:String(r.category||'').trim()||'Recipes',photo:x.img||r.img||'',hidden:!!x.posHidden}); });
     items.sort(function(a,b){ return String(a.cat).localeCompare(String(b.cat))||String(a.name).localeCompare(String(b.name)); });
     try{ pf().postMessage({type:'VIS_DATA',items:items},'*'); }catch(e){}
   }

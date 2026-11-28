@@ -9556,33 +9556,66 @@ html body #billDesignerPage #bdEditBtn{height:46px !important;border-radius:12px
 </style>
 
 <div id="visPage" class="full-page" style="background:#f8fafc; overflow:hidden; display:none; flex-direction:column;">
-  <div class="dash-header" style="background:white; padding:14px 15px; border-bottom:1px solid #e2e8f0; flex-shrink:0; display:flex; align-items:center; justify-content:space-between;">
-    <b style="font-size:17px; color:#1e293b;">🛠️ Manage Items</b>
+  <style>
+    #visPage .vis-hd{background:#fff;padding:9px 12px;border-bottom:1px solid #e2e8f0;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    #visPage .vis-sr{padding:7px 10px;flex-shrink:0;background:#fff;border-bottom:1px solid #e2e8f0}
+    #visPage .vis-body{flex:1;min-height:0;display:flex;flex-direction:column}
+    #visPage .vis-sec{flex:1;min-height:0;display:flex;flex-direction:column;border-bottom:3px solid #cbd5e1}
+    #visPage .vis-sec:last-child{border-bottom:none}
+    #visPage .vis-st{padding:6px 12px;font-weight:800;font-size:11px;letter-spacing:.4px;flex-shrink:0;display:flex;justify-content:space-between}
+    #visPage .vis-ls{flex:1;overflow-y:auto;padding:6px 8px;-webkit-overflow-scrolling:touch}
+    #visPage .vg{background:#fff;border:1px solid #e2e8f0;border-radius:11px;margin-bottom:6px;overflow:hidden}
+    #visPage .vg-h{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer;font-weight:800;font-size:12.5px;color:#1e293b;user-select:none}
+    #visPage .vg-h .n{margin-left:auto;background:#f1f5f9;color:#64748b;border-radius:10px;padding:1px 8px;font-size:11px}
+    #visPage .vg-h .ar{font-size:10px;color:#94a3b8;width:10px}
+    #visPage .vg-b{display:none;border-top:1px solid #f1f5f9;padding:4px 6px}
+    #visPage .vg.open .vg-b{display:block}
+    #visPage .vr{display:flex;align-items:center;gap:8px;padding:4px 4px;border-bottom:1px solid #f8fafc}
+    #visPage .vr:last-child{border-bottom:none}
+    #visPage .vr img,#visPage .vr .ph{width:32px;height:32px;border-radius:8px;object-fit:cover;background:#f1f5f9;flex-shrink:0}
+    #visPage .vr .nm{flex:1;min-width:0;font-weight:700;font-size:12px;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #visPage .vr button{border:none;border-radius:16px;padding:6px 11px;font-weight:800;font-size:10px;cursor:pointer;color:#fff;flex-shrink:0}
+    #visPage .em{text-align:center;color:#94a3b8;font-size:12px;padding:18px 0}
+    @media (min-width:900px), (orientation:landscape){
+      #visPage .vis-body{flex-direction:row}
+      #visPage .vis-sec{border-bottom:none;border-right:3px solid #cbd5e1}
+      #visPage .vis-sec:last-child{border-right:none}
+    }
+  </style>
+  <div class="vis-hd">
+    <b style="font-size:16px; color:#1e293b;">🛠️ Manage Items</b>
     <button onclick="closeVisPage()" aria-label="Close" title="Close" class="layout-corner-close">×</button>
   </div>
-  <div style="padding:10px 12px; flex-shrink:0; background:#fff; border-bottom:1px solid #e2e8f0;">
-    <input id="visSearch" type="text" placeholder="🔍 Search item..." oninput="renderVisPage()" style="width:100%; box-sizing:border-box; padding:11px 14px; border:1.5px solid #e2e8f0; border-radius:12px; font-size:14px; outline:none;">
+  <div class="vis-sr">
+    <input id="visSearch" type="text" placeholder="🔍 Search recipe item..." oninput="renderVisPage()" style="width:100%; box-sizing:border-box; padding:9px 12px; border:1.5px solid #e2e8f0; border-radius:11px; font-size:13px; outline:none;">
   </div>
-  <div style="flex:1; min-height:0; display:flex; flex-direction:column;">
-    <div style="flex:1; min-height:0; display:flex; flex-direction:column; border-bottom:3px solid #cbd5e1;">
-      <div style="padding:9px 14px; background:#ecfdf5; color:#047857; font-weight:800; font-size:12px; letter-spacing:.4px; flex-shrink:0; display:flex; justify-content:space-between;"><span>✅ SHOW</span><span id="visShowCnt">0</span></div>
-      <div id="visShowList" style="flex:1; overflow-y:auto; padding:10px 12px; -webkit-overflow-scrolling:touch;"></div>
+  <div class="vis-body">
+    <div class="vis-sec">
+      <div class="vis-st" style="background:#ecfdf5;color:#047857;"><span>✅ SHOW</span><span id="visShowCnt">0</span></div>
+      <div id="visShowList" class="vis-ls"></div>
     </div>
-    <div style="flex:1; min-height:0; display:flex; flex-direction:column;">
-      <div style="padding:9px 14px; background:#fef2f2; color:#b91c1c; font-weight:800; font-size:12px; letter-spacing:.4px; flex-shrink:0; display:flex; justify-content:space-between;"><span>🚫 DON'T SHOW</span><span id="visHideCnt">0</span></div>
-      <div id="visHideList" style="flex:1; overflow-y:auto; padding:10px 12px; -webkit-overflow-scrolling:touch;"></div>
+    <div class="vis-sec">
+      <div class="vis-st" style="background:#fef2f2;color:#b91c1c;"><span>🚫 DON'T SHOW</span><span id="visHideCnt">0</span></div>
+      <div id="visHideList" class="vis-ls"></div>
     </div>
   </div>
 </div>
 <script>
 (function(){
-  var visItems = [];
-  function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
-  function row(x){
-    var img = x.photo ? '<img src="'+esc(x.photo)+'" style="width:44px;height:44px;object-fit:cover;border-radius:10px;flex-shrink:0;">' : '<div style="width:44px;height:44px;border-radius:10px;background:#f1f5f9;flex-shrink:0;"></div>';
-    return '<div style="display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:9px 11px;margin-bottom:8px;">'+img+
-      '<div style="flex:1;min-width:0;"><div style="font-weight:800;font-size:13px;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+esc(x.name)+'</div><div style="font-size:11px;color:#64748b;">'+esc(x.cat||'')+'</div></div>'+
-      '<button onclick="visToggle(\''+esc(x.id)+'\','+(x.hidden?'false':'true')+')" style="border:none;border-radius:20px;padding:9px 14px;font-weight:800;font-size:11px;cursor:pointer;color:#fff;background:'+(x.hidden?'#059669':'#ef4444')+';flex-shrink:0;">'+(x.hidden?'SHOW':"DON'T SHOW")+'</button></div>';
+  var visItems = [], openSet = {};
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function group(list, sec, q){
+    var cats = {}, order = [];
+    list.forEach(function(x){ var c = x.cat || 'Recipes'; if(!cats[c]){ cats[c] = []; order.push(c); } cats[c].push(x); });
+    if(!order.length) return '<div class="em">No items</div>';
+    return order.map(function(c){
+      var key = sec + '|' + c, open = !!q || !!openSet[key];
+      var rows = cats[c].map(function(x){
+        var img = x.photo ? '<img src="'+esc(x.photo)+'">' : '<div class="ph"></div>';
+        return '<div class="vr">'+img+'<div class="nm">'+esc(x.name)+'</div><button data-id="'+esc(x.id)+'" data-h="'+(x.hidden?'0':'1')+'" style="background:'+(x.hidden?'#059669':'#ef4444')+'">'+(x.hidden?'SHOW':"DON'T SHOW")+'</button></div>';
+      }).join('');
+      return '<div class="vg'+(open?' open':'')+'"><div class="vg-h" data-k="'+esc(key)+'"><span class="ar">'+(open?'▼':'▶')+'</span><span>📁 '+esc(c)+'</span><span class="n">'+cats[c].length+'</span></div><div class="vg-b">'+rows+'</div></div>';
+    }).join('');
   }
   window.renderVisPage = function(){
     var qEl = document.getElementById('visSearch'), q = qEl ? qEl.value.trim().toLowerCase() : '';
@@ -9590,9 +9623,17 @@ html body #billDesignerPage #bdEditBtn{height:46px !important;border-radius:12px
     var sh = list.filter(function(x){ return !x.hidden; }), hd = list.filter(function(x){ return x.hidden; });
     document.getElementById('visShowCnt').textContent = sh.length;
     document.getElementById('visHideCnt').textContent = hd.length;
-    document.getElementById('visShowList').innerHTML = sh.map(row).join('') || '<div style="text-align:center;color:#94a3b8;font-size:13px;padding:24px 0;">No items</div>';
-    document.getElementById('visHideList').innerHTML = hd.map(row).join('') || '<div style="text-align:center;color:#94a3b8;font-size:13px;padding:24px 0;">No items</div>';
+    var A = document.getElementById('visShowList'), B = document.getElementById('visHideList');
+    var sa = A.scrollTop, sb = B.scrollTop;
+    A.innerHTML = group(sh, 's', q); B.innerHTML = group(hd, 'h', q);
+    A.scrollTop = sa; B.scrollTop = sb;
   };
+  function onClick(e){
+    var h = e.target.closest ? e.target.closest('.vg-h') : null;
+    if (h) { var k = h.getAttribute('data-k'); openSet[k] = !openSet[k]; renderVisPage(); return; }
+    var b = e.target.closest ? e.target.closest('button[data-id]') : null;
+    if (b) visToggle(b.getAttribute('data-id'), b.getAttribute('data-h') === '1');
+  }
   window.visToggle = function(id, hidden){
     visItems.forEach(function(x){ if(String(x.id) === String(id)) x.hidden = hidden; });
     renderVisPage();
@@ -9601,7 +9642,7 @@ html body #billDesignerPage #bdEditBtn{height:46px !important;border-radius:12px
   window.showVisPage = function(){
     document.getElementById('visPage').style.display = 'flex';
     var qEl = document.getElementById('visSearch'); if (qEl) qEl.value = '';
-    visItems = []; renderVisPage();
+    openSet = {}; visItems = []; renderVisPage();
     pushSubPageState('posVis');
     try { window.parent.postMessage({ type: 'VIS_OPEN' }, '*'); } catch(e){}
   };
@@ -9614,6 +9655,8 @@ html body #billDesignerPage #bdEditBtn{height:46px !important;border-radius:12px
     try { _subPageOpen = null; closeAllSubPagesToDashboard(); showDashboardDefault(); } catch(e){}
     try { window.parent.postMessage({ type: 'VIS_CLOSE' }, '*'); } catch(e){}
   };
+  document.getElementById('visShowList').addEventListener('click', onClick);
+  document.getElementById('visHideList').addEventListener('click', onClick);
   window.addEventListener('message', function(e){
     var d = e.data; if (!d || e.source !== window.parent) return;
     if (d.type === 'VIS_DATA') { visItems = d.items || []; renderVisPage(); }
