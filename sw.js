@@ -5,7 +5,7 @@
    ✓ manifest linked with correct fields
 */
 
-const CACHE = 'recipestockpos-v3';
+const CACHE = 'recipestockpos-v4';
 const SHELL = [
   './',
   './index.html',

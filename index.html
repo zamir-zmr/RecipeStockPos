@@ -598,6 +598,14 @@ html, body { width: 100%; }
 #posFrame.ready { opacity: 1; }
 body { background: var(--bg); }
 </style>
+<style id="v4-no-motion">
+/* RecipeStockPos v4: transition / animation hata di gayi (sirf loading spinner chalu) */
+*:not(.fa-spin):not(.fa-pulse), *::before, *::after {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
+}
+</style>
 </head>
 <body>
 <div id="splash"><div class="splash-stage"><i class="splash-ring"></i><i class="splash-ring r2"></i><img class="splash-logo" src="icon-192.png" alt="KP Hardware" width="110" height="110"></div><div class="splash-name">KP HARDWARE</div><div class="splash-bar"><i></i></div></div>
@@ -946,6 +954,7 @@ const _origOpenSharePanel = typeof openSharePanel === 'function' ? openSharePane
     <button type="button" id="kpManageBtn" onclick="toggleManageMode()"><i id="manageBtn" class="fas fa-edit"></i></button>
     <input type="text" id="search" onkeyup="filter()" placeholder="🔍 Search Stocks inventory...">
 </div>
+<div id="kpReadyRow"><button type="button" class="rs-btn" onclick="openReadyStock()">READY STOCK <span class="rs-count">0</span></button></div>
 <div id="adminPanel" class="glass-panel">
       <div id="addPreviewBox" style="display:none; text-align:center; margin-top:10px; background:var(--bg); padding:10px; border-radius:15px; border:1px solid var(--border);">
         <p style="font-size:10px; color:var(--teal); font-weight:600; margin-bottom:5px; text-transform:uppercase;">Selected Photo</p>
@@ -7368,9 +7377,9 @@ async function runSalesExport() {
     window._kpFlushPos=function(){ if(_sendDirty){ _sendDirty=false; _sendNow(); } };
     function _sendNow(){
         if(!stocksCache||!frame||!frame.contentWindow) return;
-        try{ frame.contentWindow.postMessage({type:'INV_SYNC',stocks:viewStocks(),categories:catsCache},'*'); }catch(e){}
+        try{ frame.contentWindow.postMessage({type:'INV_SYNC',stocks:viewStocks(),categories:viewCats()},'*'); }catch(e){}
     }
-    var finCache={}, recNames={};
+    var finCache={}, recNames={}, rpCache=null;   // v4: rpCache = recipe_products (POS ke liye, Inventory list me nahi)
     function _n(x){ return String(x==null?'':x).replace(/\s+/g,' ').trim().toLowerCase(); }
     function _fk(x){ return _n(x).replace(/[.#$\[\]\/]/g,'_'); }
     function viewStocks(){
@@ -7383,6 +7392,21 @@ async function runSalesExport() {
             if(Object.prototype.hasOwnProperty.call(fq,n)) c.qty=String(fq[n]); else if(recNames[n]) c.qty='0';
             out[id]=c;
         });
+        // v4: recipe products (Inventory list me nahi) sirf POS ko bheje jaate hain, qty = Ready Stock (finished_goods)
+        var raw={}; Object.keys(st).forEach(function(id){ var x=st[id]; if(x&&x.name) raw[_n(x.name)]=1; });
+        var rp=rpCache||{};
+        Object.keys(rp).forEach(function(k){
+            var p=rp[k]; if(!p||!p.name||p.posHidden) return;
+            var n=_n(p.name); if(raw[n]) return;   // same naam ka raw item Inventory me ho to wahi POS me chalega
+            out[k]={catId:rpCatId(p.cat),name:p.name,qty:String(Object.prototype.hasOwnProperty.call(fq,n)?fq[n]:0),price:p.price,unit:p.unit||'Pcs',img:p.img||'',by:'Recipe'};
+        });
+        return out;
+    }
+    function rpCatName(c){ c=String(c==null?'':c).trim(); return c||'Recipes'; }
+    function rpCatId(c){ c=rpCatName(c); return findCatId(c)||('rc_'+_fk(c)); }
+    function viewCats(){
+        var out=Object.assign({},catsCache), rp=rpCache||{};
+        Object.keys(rp).forEach(function(k){ var p=rp[k]; if(!p||!p.name) return; var id=rpCatId(p.cat); if(!out[id]) out[id]={name:rpCatName(p.cat)}; });
         return out;
     }
     db.ref('finished_goods').on('value',function(s){ finCache=s.val()||{}; send(); });
@@ -7391,32 +7415,28 @@ async function runSalesExport() {
     function scheduleRecipeSync(){ clearTimeout(_rsT); _rsT=setTimeout(recipeToPos,900); }
     function recipeToPos(){
         if(stocksCache===null){ scheduleRecipeSync(); return; }
+        // v4: purane rcp_ items ko Inventory (stocks) se nikaal kar recipe_products me le jao (POS link wahi id rehti hai)
+        Object.keys(stocksCache).forEach(function(id){
+            var x=stocksCache[id];
+            if(id.indexOf('rcp_')!==0 || !x || x.by!=='Recipe') return;
+            var mv={name:String(x.name||''),cat:rpCatName((catsCache[x.catId]||{}).name),price:parseFloat(x.price)||0,unit:String(x.unit||'Pcs'),img:x.img||'',by:'Recipe'};
+            if(x.posHidden) mv.posHidden=true;
+            db.ref('recipe_products/'+id).set(mv).then(function(){ db.ref('stocks/'+id).remove(); });
+        });
+        if(rpCache===null) return;   // recipe_products load hone tak ruko
         var byName={};
-        Object.keys(stocksCache).forEach(function(id){ var x=stocksCache[id]; if(x&&x.name&&!byName[_n(x.name)]) byName[_n(x.name)]=id; });
+        Object.keys(rpCache).forEach(function(k){ var x=rpCache[k]; if(x&&x.name&&!byName[_n(x.name)]) byName[_n(x.name)]=k; });
         recList.forEach(function(r){
             if(!r||!r.name) return;
-            var n=_n(r.name), cat=String(r.category||'').trim()||'Recipes', catId=ensureCat(cat);
+            var n=_n(r.name), cat=rpCatName(r.category);
             var pm=priceList.find(function(q){ return q&&_n(q.name)===n; });
             var price=(pm&&pm.price!==undefined)?parseFloat(pm.price):(r.price!==undefined?parseFloat(r.price):NaN);
-            var id=byName[n];
-            if(id){
-                var cur=stocksCache[id]||{}, u={};
-                if(cur.catId!==catId) u.catId=catId;
-                if(r.img && cur.img!==r.img) u.img=r.img;
-                if(!isNaN(price) && Number(cur.price)!==price) u.price=price;
-                if(Object.keys(u).length) db.ref('stocks/'+id).update(u);
-            } else {
-                var key='rcp_'+_fk(r.name);
-                byName[n]=key;
-                db.ref('stocks/'+key).transaction(function(c){
-                    if(c) return;
-                    return {catId:catId,name:String(r.name),qty:'0',price:isNaN(price)?0:price,unit:String(r.yieldUnit||'Pcs'),img:r.img||'',by:'Recipe',time:new Date().toLocaleString()};
-                },function(err,committed){
-                    if(!committed) return;
-                    var now=new Date(), mk=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'), day=String(now.getDate());
-                    db.ref('inventory_history/'+key+'/'+mk+'/'+day).update({opening:0,manualQty:0,inward:0,outward:0,waste:0});
-                });
-            }
+            var key=byName[n]||('rcp_'+_fk(r.name)), cur=rpCache[key];
+            var want={name:String(r.name),cat:cat,price:!isNaN(price)?price:(cur?(parseFloat(cur.price)||0):0),unit:cur?(cur.unit||'Pcs'):String(r.yieldUnit||'Pcs'),img:r.img||(cur&&cur.img)||'',by:'Recipe'};
+            if(cur&&cur.posHidden) want.posHidden=true;
+            if(cur && cur.name===want.name && cur.cat===want.cat && Number(cur.price)===Number(want.price) && (cur.img||'')===want.img) return;
+            byName[n]=key;
+            db.ref('recipe_products/'+key).set(want);
         });
     }
     db.ref('recipe/shared_recipes_list').on('value',function(s){
@@ -7425,6 +7445,7 @@ async function runSalesExport() {
         send(); scheduleRecipeSync();
     });
     db.ref('recipe/shared_price_list').on('value',function(s){ priceList=_arr(s.val()); scheduleRecipeSync(); });
+    db.ref('recipe_products').on('value',function(s){ rpCache=s.val()||{}; send(); scheduleRecipeSync(); });
     window._getStocks=function(){ return stocksCache||{}; }; window._getCats=function(){ return catsCache||{}; };
     db.ref('stocks').on('value',function(s){ stocksCache=s.val()||{}; send(); scheduleRecipeSync(); try{ if(window._onStocksChanged) window._onStocksChanged(); }catch(e){} });
     db.ref('categories').on('value',function(s){ catsCache=s.val()||{}; send(); });
@@ -7489,6 +7510,11 @@ async function runSalesExport() {
     window._posHistory=posHistory; window._scheduleRecon=scheduleRecon;
     function posUpdateItem(d){
         if(!d||!d.invId) return;
+        if(String(d.invId).indexOf('rcp_')===0 && rpCache && rpCache[d.invId]){   // v4: recipe product -> Inventory (stocks) me kuch nahi likhna
+            var ru={price:parseFloat(d.price)||0};
+            if(d.photoChanged) ru.img=(typeof d.photo==='string')?d.photo:''; else if(d.photo) ru.img=d.photo;
+            db.ref('recipe_products/'+d.invId).update(ru); return;
+        }
         var u={name:String(d.name),price:parseFloat(d.price)||0,catId:ensureCat(d.cat||'Inventory')};
         if(d.photoChanged) u.img=(typeof d.photo==='string')?d.photo:''; else if(d.photo) u.img=d.photo;
         db.ref('stocks/'+d.invId).update(u);
@@ -7583,7 +7609,7 @@ async function runSalesExport() {
         }
         if(d.type==='POS_ADD_ITEM') posAddItem(d);
         if(d.type==='POS_UPDATE_ITEM') posUpdateItem(d);
-        if(d.type==='POS_DELETE_ITEM' && d.invId) db.ref('stocks/'+d.invId).remove();
+        if(d.type==='POS_DELETE_ITEM' && d.invId){ if(String(d.invId).indexOf('rcp_')===0) db.ref('recipe_products/'+d.invId).remove(); else db.ref('stocks/'+d.invId).remove(); }
         if(d.type==='POS_ADD_CAT' && d.name) ensureCat(d.name);
         if(d.type==='POS_RENAME_CAT' && d.from && d.to){
             var cid=findCatId(d.from); if(cid) db.ref('categories/'+cid).update({name:d.to});
@@ -7593,7 +7619,7 @@ async function runSalesExport() {
             d.deltas.forEach(function(x){
                 if(!x||!x.id||!isFinite(x.delta)) return;
                 var _dl=Number(x.delta); if(!_dl) return;
-                var s=(stocksCache||{})[x.id]; if(!s||!s.name) return;
+                var s=(stocksCache||{})[x.id]||(rpCache||{})[x.id]; if(!s||!s.name) return;
                 var n=_n(s.name), fk=null;
                 Object.keys(finCache).forEach(function(k){ if(finCache[k]&&_n(finCache[k].name)===n) fk=k; });
                 if(!fk){ if(recNames[n]) fk=_fk(s.name); else return; }   // only finished goods are reduced by POS sales
@@ -8733,6 +8759,69 @@ html body .stock-card:not(.list-mode) > .card-body{flex:1 1 auto !important;heig
 })();
 </script>
 
+<style id="rs-v4-css">
+.rs-btn{border:none;background:#0d9488;color:#fff;font-weight:800;font-size:12px;letter-spacing:.3px;padding:10px 16px;border-radius:24px;box-shadow:0 4px 12px rgba(15,23,42,.18);cursor:pointer;white-space:nowrap;font-family:inherit;line-height:1.2}
+.rs-btn .rs-count{display:inline-block;background:#fff;color:#0d9488;border-radius:10px;padding:1px 7px;margin-left:6px;font-weight:900}
+#kpReadyRow{display:flex;justify-content:flex-end;margin:-2px 0 10px}
+</style>
+<script id="ready-stock-v4">
+/* ===== Ready Stock (v4): Dashboard / Inventory / Recipes ka ek hi button aur ek hi overlay ===== */
+(function(){
+    var fin={}, rec=[], rp={}, ovEl=null;
+    function _n(x){ return String(x==null?'':x).replace(/\s+/g,' ').trim().toLowerCase(); }
+    function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+    function count(){ return Object.keys(fin).filter(function(k){ return fin[k]&&fin[k].name&&(parseFloat(fin[k].qty)||0)>0; }).length; }
+    function frames(){ return ['posFrame','recFrame'].map(function(i){ return document.getElementById(i); }).filter(Boolean); }
+    function broadcast(){
+        var c=count();
+        Array.prototype.forEach.call(document.querySelectorAll('.rs-count'),function(b){ b.textContent=c; });
+        frames().forEach(function(f){ try{ f.contentWindow.postMessage({type:'READY_COUNT',count:c},'*'); }catch(e){} });
+    }
+    function imgFor(f){
+        var n=_n(f.name), r=rec.find(function(x){ return x&&_n(x.name)===n; });
+        if(r&&r.img) return r.img;
+        var k=Object.keys(rp).find(function(k){ return rp[k]&&_n(rp[k].name)===n; });
+        return (k&&rp[k].img)||'';
+    }
+    function render(){
+        var g=document.getElementById('rsGrid'); if(!g) return;
+        var keys=Object.keys(fin).filter(function(k){ return fin[k]&&fin[k].name; }).sort(function(a,b){ return String(fin[a].name).localeCompare(String(fin[b].name)); });
+        if(!keys.length){ g.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:60px 10px;color:#94a3b8;font-weight:700">No ready stock yet. Produce a batch to add stock.</div>'; return; }
+        g.innerHTML=keys.map(function(k){
+            var f=fin[k], q=parseFloat(f.qty)||0, im=imgFor(f);
+            var pic=im?'<img src="'+esc(im)+'" style="width:100%;height:100%;object-fit:cover">':'<div style="font-size:46px;display:flex;align-items:center;justify-content:center;height:100%;color:#cbd5e1">🍪</div>';
+            return '<div style="background:var(--panel,#fff);border-radius:20px;overflow:hidden;box-shadow:0 3px 12px rgba(0,0,0,.07);border:2px solid '+(q>0?'#14b8a6':'#fecaca')+'">'+
+                '<div style="height:96px;background:#f8fafc">'+pic+'</div>'+
+                '<div style="padding:8px 10px;text-align:center"><div style="font-size:11px;font-weight:800;color:var(--text-main,#1e293b);text-transform:uppercase;line-height:1.2;min-height:26px">'+esc(f.name)+'</div>'+
+                '<div style="font-size:26px;font-weight:900;color:'+(q>0?'#0d9488':'#ef4444')+';line-height:1.1;margin-top:2px">'+(Math.round(q*1000)/1000)+'</div>'+
+                '<div style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase">'+esc(f.unit||'pcs')+' available</div></div></div>';
+        }).join('');
+    }
+    function ov(){
+        if(ovEl) return ovEl;
+        ovEl=document.createElement('div'); ovEl.id='rsOverlay';
+        ovEl.style.cssText='position:fixed;inset:0;background:var(--bg,#f1f5f9);z-index:100000;display:none;flex-direction:column;font-family:inherit';
+        ovEl.innerHTML='<div style="padding:14px 16px;background:linear-gradient(135deg,#0d9488,#0891b2);color:#fff;display:flex;align-items:center;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,.2)">'+
+            '<div style="font-size:16px;font-weight:800;flex:1;text-transform:uppercase;letter-spacing:.4px">Ready Stock</div>'+
+            '<div id="rsClose" style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px">&times;</div></div>'+
+            '<div id="rsGrid" style="flex:1;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-content:start"></div>';
+        document.body.appendChild(ovEl);
+        document.getElementById('rsClose').onclick=function(){ ovEl.style.display='none'; };
+        return ovEl;
+    }
+    window.openReadyStock=function(){ var o=ov(); render(); o.style.display='flex'; };
+    db.ref('finished_goods').on('value',function(sn){ fin=sn.val()||{}; broadcast(); render(); });
+    db.ref('recipe/shared_recipes_list').on('value',function(sn){ var v=sn.val()||[]; rec=Array.isArray(v)?v:Object.keys(v).map(function(k){ return v[k]; }); render(); });
+    db.ref('recipe_products').on('value',function(sn){ rp=sn.val()||{}; render(); });
+    window.addEventListener('message',function(e){
+        var d=e.data; if(!d||typeof d!=='object') return;
+        if(!frames().some(function(f){ return f.contentWindow===e.source; })) return;
+        if(d.type==='OPEN_READY_STOCK') window.openReadyStock();
+        if(d.type==='READY_REQ') broadcast();
+    });
+    frames().forEach(function(f){ f.addEventListener('load',broadcast); });
+})();
+</script>
 <style id="gnav-css">
 #gNav{position:fixed;top:0;left:0;right:0;height:50px;z-index:1100;display:flex;gap:8px;padding:6px 10px;box-sizing:border-box;background:var(--bg,#fff);border-bottom:1px solid var(--border,#e2e8f0)}
 #gNav .nav-sw-btn{flex:1;height:38px !important;padding:0 6px !important;margin:0 !important;justify-content:center}

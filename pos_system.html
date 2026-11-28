@@ -648,7 +648,20 @@ body { width: 100%; }
 }
 </style>
 
-<style>#posNavSwitch{display:none !important}</style></head>
+<style>#posNavSwitch{display:none !important}</style>
+<style id="rs-v4-css">
+.rs-btn{border:none;background:#0d9488;color:#fff;font-weight:800;font-size:12px;letter-spacing:.3px;padding:10px 16px;border-radius:24px;box-shadow:0 4px 12px rgba(15,23,42,.18);cursor:pointer;white-space:nowrap;font-family:inherit;line-height:1.2}
+.rs-btn .rs-count{display:inline-block;background:#fff;color:#0d9488;border-radius:10px;padding:1px 7px;margin-left:6px;font-weight:900}
+</style>
+<style id="v4-no-motion">
+/* RecipeStockPos v4: transition / animation hata di gayi (sirf loading spinner chalu) */
+*:not(.fa-spin):not(.fa-pulse), *::before, *::after {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
+}
+</style>
+</head>
 <body onload="initApp()">
 <script>
 (function(){
@@ -1015,6 +1028,17 @@ body { width: 100%; }
     <div id="dashPage" class="full-page">
     <div class="dash-header"><b style="font-size: 22px;">📊 DASHBOARD</b><button onclick="closeDash()" aria-label="Close dashboard" title="Close dashboard" class="dashboard-corner-close">×</button></div>
     <div class="dash-container">
+        <div id="posReadyRow" style="flex-basis:100%;display:flex;justify-content:center"><button type="button" id="posReadyBtn" class="rs-btn" onclick="try{window.parent.postMessage({type:'OPEN_READY_STOCK'},'*')}catch(e){}">READY STOCK <span class="rs-count">0</span></button></div>
+        <script>
+        (function(){
+            if (window.parent === window) { var r = document.getElementById('posReadyRow'); if (r) r.style.display = 'none'; return; }   // overlay parent app me hai
+            window.addEventListener('message', function(e){
+                var d = e.data; if (!d || d.type !== 'READY_COUNT' || e.source !== window.parent) return;
+                Array.prototype.forEach.call(document.querySelectorAll('.rs-count'), function(b){ b.textContent = d.count; });
+            });
+            try { window.parent.postMessage({ type: 'READY_REQ' }, '*'); } catch(e){}
+        })();
+        </script>
         <div class="dash-tile bg-reports" onclick="showReports()"><span>📊</span>Reports</div>
         <div class="dash-tile bg-reports" onclick="showTopSelling()"><span>🏆</span>Top Selling</div>
         <div class="dash-tile bg-reports" onclick="showItemManage()"><span>📋</span>Manage</div>
