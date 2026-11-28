@@ -1750,14 +1750,6 @@ body.ash-ai-open > *:not(#ashAiFrameOverlay):not(#ashAiBackdrop):not(script):not
         " onmousedown="this.style.background='rgba(184,134,11,0.1)'" onmouseup="this.style.background='transparent'">
             CATEGORY <i class="fas fa-list" style="font-size:15px; color:#b8860b;"></i>
         </button>
-        <button onclick="closeHamburgerMenu(); openPanel('stockPanel');" style="
-            width:100%; padding:13px 26px; background:transparent; border:none;
-            color:#8a6d1f; font-size:15px; font-weight:700; text-align:left;
-            cursor:pointer; display:flex; align-items:center; justify-content:space-between;
-            letter-spacing:0.3px; transition: background 0.2s;
-        " onmousedown="this.style.background='rgba(184,134,11,0.1)'" onmouseup="this.style.background='transparent'">
-            STOCK <i class="fas fa-boxes" style="font-size:15px; color:#b8860b;"></i>
-        </button>
         <button onclick="closeHamburgerMenu(); openPriceListPanel();" style="
             width:100%; padding:13px 26px; background:transparent; border:none;
             color:#8a6d1f; font-size:15px; font-weight:700; text-align:left;
@@ -1864,43 +1856,7 @@ body.ash-ai-open > *:not(#ashAiFrameOverlay):not(#ashAiBackdrop):not(script):not
 
 
 
-<div id="stockPanel" class="panel">
-    <div style="padding:1px; background:#07c1c1;
-  ">
-      
-      <div class="stockpanel-nav">STOCK MATERIALS 
-    <span onclick="closePanel('stockPanel')" style="cursor:pointer;"</span>
-  <i class="fas fa-times" style="font-size:30px;
-  color : black;
-  "></i>
-    </div>
 
-    </div>
-    
-    <div id="stockPanelInputRow" style="padding: 4px 10px; background:#bef1f5; border-bottom:1px solid #eee; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-        <div style="position: relative; display: flex; align-items: center; flex:1; min-width:150px;">
-            <i class="fas fa-search" style="position: absolute; left: 12px; color: #94a3b8; font-size: 12px;"></i>
-            <input type="text" id="stockSearchInput" placeholder="Search materials..."
-                oninput="filterStockItems()"
-                style="width:100%; height: 35px; padding: 0 34px 0 35px; border-radius: 22px; border: 1px solid #e2e8f0; background: white; font-size: 13px; outline: none; margin:0;">
-            <button type="button" id="stockSearchClear" class="ash-clear-btn" onclick="ashClearSearch('stockSearchInput','filterStockItems')" style="display:none;"><i class="fas fa-times"></i></button>
-        </div>
-        <button class="btn-pill" style="background:var(--primary); color:white; padding: 8px 16px; font-size: 12px; border: none; border-radius: 22px; cursor: pointer; white-space:nowrap;" onclick="openInputModal('stock')">
-            <i class="fas fa-plus"></i> ADD MATERIAL
-        </button>
-    </div>
-
-    <div class="panel-content" style="padding: 4px 8px; overflow-y:auto; flex:1;">
-        <div id="stockList" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px;"></div>
-    </div>
-
-    <style>
-    #stockList .draggable-item { margin-bottom: 0 !important; }
-    @media (max-width: 480px) {
-        #stockList { grid-template-columns: 1fr !important; }
-    }
-    </style>
-</div>
 
 <div id="priceListPanel" class="panel">
     <div style="padding:1px; background:#07c1c1;">
@@ -2160,8 +2116,46 @@ let priceList = JSON.parse(localStorage.getItem('ASH_PL')) || [];
 let recipes = JSON.parse(localStorage.getItem('ASH_R')) || [];
 
 // Stock ko objects ke roop mein rakha hai taaki price logic crash na ho
-let stock = JSON.parse(localStorage.getItem('ASH_S')) || [
-    { name: "", price: 0, img: "" }];
+/* v4: raw material list = Inventory (branchData/<branch>/stocks). Yahan koi alag stock manage nahi hota. */
+let stock = [];
+let _stockSig = '';
+let _legacyHint = {};
+function ashInvToStock(inv) {
+    const DIRECT = {g:1, gm:1, gms:1, gram:1, grams:1, ml:1, mls:1};
+    const BIG = {kg:1, kgs:1, kilo:1, kilogram:1, l:1, ltr:1, lt:1, litre:1, liter:1, litres:1, liters:1};
+    const SMALL = {pcs:1, pc:1, piece:1, pieces:1, nos:1, no:1, unit:1, units:1, dozen:1, box:1, pack:1, tray:1};
+    const out = [];
+    Object.keys(inv || {}).forEach(function (id) {
+        const x = inv[id];
+        if (!x || !x.name) return;
+        if (String(id).indexOf('rcp_') === 0 || x.by === 'Recipe') return;   // finished goods inventory ka hissa nahi
+        const key = String(x.name).replace(/\s+/g, ' ').trim().toLowerCase();
+        const u = String(x.unit || '').trim().toLowerCase();
+        const hint = _legacyHint[key] || {};
+        let base;
+        if (DIRECT[u] || SMALL[u]) base = 1;
+        else if (BIG[u]) base = 1000;
+        else base = Number(hint.base) > 0 ? Number(hint.base) : 1000;
+        let price = parseFloat(x.price) || 0;
+        if (!(price > 0) && hint.price > 0) price = Number(hint.price);   // inventory me price blank ho to purani rate sirf padhne ke liye
+        out.push({ name: String(x.name), price: price, base: base, total: base, img: x.img || '', unit: x.unit || '', invId: id });
+    });
+    out.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    return out;
+}
+function ashApplyInventory(inv) {
+    const next = ashInvToStock(inv);
+    const sig = next.map(function (s) { return s.name + '|' + s.price + '|' + s.base; }).join(';');
+    stock = next;
+    if (sig === _stockSig) return;           // sirf qty badli (sale/purchase) -> recipe screen ko mat chhedo
+    _stockSig = sig;
+    try { renderStock(); } catch (e) {}
+    try {
+        const ae = document.activeElement;
+        const typing = ae && ae.closest && ae.closest('#ingredientList');
+        if (!typing && activeIdx !== null && recipes[activeIdx] && document.getElementById('ingredientList') && document.getElementById('ingredientList').children.length) renderTable();
+    } catch (e) {}
+}
 
 // Categories ko default set kiya hai
 let cats = JSON.parse(localStorage.getItem('ASH_C')) || [""];
@@ -2175,17 +2169,16 @@ function initApp() {
     // 1. FIREBASE REAL-TIME SYNC (Zamir & Madam Sync Fix)
     if (typeof db !== 'undefined') {
         
-        // STOCK SYNC: Jab bhi Madam add karengi, aapka phone Bina Refresh kiye update hoga
-        db.ref('shared_stock_list').on('value', (snapshot) => {
-            const data = snapshot.val();
-            if (data) {
-                stock = data;
-                // Local memory update taaki offline bhi chale
-                localStorage.setItem('stock_list', JSON.stringify(stock));
-                renderStock(); 
-                console.log("Stock updated from Cloud!");
-            }
+        // v4 STOCK SYNC: Inventory hi kachche maal ka ekmatra source hai
+        _rawDb.ref('branchData/' + window.BRANCH + '/stocks').on('value', (snapshot) => {
+            ashApplyInventory(snapshot.val() || {});
         });
+        // purani recipe-stock list sirf 'base' (pack size) ka hint dene ke liye ek baar padhi jati hai
+        db.ref('shared_stock_list').once('value').then((sn) => {
+            const v = sn.val() || []; const arr = Array.isArray(v) ? v : Object.keys(v).map(k => v[k]);
+            arr.forEach(function (o) { if (o && o.name) _legacyHint[String(o.name).replace(/\s+/g, ' ').trim().toLowerCase()] = { base: o.base || o.total, price: o.price }; });
+            _stockSig = ''; _rawDb.ref('branchData/' + window.BRANCH + '/stocks').once('value').then(x => ashApplyInventory(x.val() || {}));
+        }).catch(function () {});
 
         // RECIPES SYNC: Madam recipe banayengi toh aapko turant dikhega
         db.ref('shared_recipes_list').on('value', (snapshot) => {
@@ -2472,7 +2465,7 @@ function initPriceListSortable() {
     if (el.sortableInstance) el.sortableInstance.destroy();
 
     el.sortableInstance = Sortable.create(el, {
-        animation: 150,
+        animation: 0,
         delay: 500,
         delayOnTouchOnly: true,
         touchStartThreshold: 5,
@@ -2562,7 +2555,7 @@ function initCatSortable() {
     if (el.sortableInstance) el.sortableInstance.destroy();
 
     el.sortableInstance = Sortable.create(el, {
-        animation: 150,
+        animation: 0,
         delay: 500,             
         delayOnTouchOnly: true, 
         touchStartThreshold: 5, 
@@ -2814,6 +2807,7 @@ function submitInputModal() {
     if (!name) { showToast("Please enter a name!", true); return; }
 
     if (mode === 'stock') {
+        showToast("Stock Inventory me manage hota hai", true); return;
         if (priceInput === "" || isNaN(priceInput)) { showToast("Enter valid price!", true); return; }
         if (baseInput === "" || isNaN(baseInput) || parseFloat(baseInput) <= 0) { showToast("Enter valid quantity!", true); return; }
 
@@ -2852,7 +2846,7 @@ function submitInputModal() {
         }
         
         if (typeof db !== 'undefined') {
-            db.ref('shared_stock_list').set(stock);
+            /* v4: stock list Inventory se aati hai, yahan se nahi likhi jati */
         }
         showToast(`${name} Updated in All Recipes`);
 
@@ -3763,7 +3757,7 @@ function syncAllToCloud() {
     saveData(); // Pehle mobile mein save karega
     if (typeof db !== 'undefined') {
         // Firebase par update bhej raha hai taaki Madam ko bhi dikhe
-        db.ref('shared_stock_list').set(stock);
+        /* v4: stock list Inventory se aati hai, yahan se nahi likhi jati */
         db.ref('shared_recipes_list').set(recipes);
         console.log("Cloud Sync Done ");
     }
@@ -3882,7 +3876,7 @@ function initDragLogic() {
     if (window.listSorter) window.listSorter.destroy();
 
     window.listSorter = Sortable.create(el, {
-        animation: 150,
+        animation: 0,
         delay: 400,
         delayOnTouchOnly: true,
         onEnd: function (evt) {
@@ -4363,7 +4357,7 @@ function handleDeleteAction() {
             onYes: () => {
                 stock.splice(activeIdx, 1);
                 if (typeof db !== 'undefined') {
-                    db.ref('shared_stock_list').set(stock);
+                    /* v4: stock list Inventory se aati hai, yahan se nahi likhi jati */
                 }
                 saveData(); 
                 initApp();
@@ -4850,7 +4844,7 @@ function processSmartAdd() {
         let hasNewData = false;
         
         // 1. STOCK ITEMS CHECK & ADD
-        if(decoded.s) {
+        if(false && decoded.s) {   // v4: stock import band (Inventory se aata hai)
             decoded.s.forEach(item => {
                 if(!stock.some(s => s.name.toLowerCase() === item.name.toLowerCase())) { 
                     stock.push(item); 
@@ -4889,7 +4883,7 @@ function processSmartAdd() {
             // B. FIREBASE SYNC (Zaroori Fix)
             // Isse data Online jayega aur Madam ke phone par turant dikhega
             if (typeof db !== 'undefined') {
-                db.ref('shared_stock_list').set(stock);
+                /* v4: stock list Inventory se aati hai, yahan se nahi likhi jati */
                 db.ref('shared_recipes_list').set(recipes);
                 db.ref('shared_categories').set(cats);
                 console.log("JSON Data Synced to Cloud ");
@@ -4915,12 +4909,10 @@ function processSmartAdd() {
 function processReset() {
     showCustomModal({
         title: "⚠️ FULL RESET?",
-        msg: "Delete ALL Recipes, Stock, and Categories?",
+        msg: "Delete ALL Recipes and Categories?",
         onYes: () => {
             localStorage.removeItem('ASH_R'); localStorage.removeItem('ASH_S'); localStorage.removeItem('ASH_C');
             recipes = [];
-            stock = [{ name: "", price: 0, img: "" }
-            ];
             cats = [""
             ];
             saveData();
@@ -5419,9 +5411,9 @@ function ashAiInitFirebaseListeners() {
         return;
     }
 
-    // ---- shared_stock_list -> items & stock ----
-    db.ref('shared_stock_list').on('value', (snapshot) => {
-        const data = snapshot.val() || {};
+    // ---- Inventory stocks -> items & stock (v4) ----
+    _rawDb.ref('branchData/' + window.BRANCH + '/stocks').on('value', (snapshot) => {
+        const data = ashInvToStock(snapshot.val() || {});
         window.AshAILiveData.items = data;
         window.AshAILiveData.stock = data;
         window.AshAILiveData.lastUpdated.items = new Date().toISOString();
@@ -6048,8 +6040,8 @@ function uploadAppLogo(input) {
 
 <div id="ashPickOv" onclick="if(event.target===this)ashClosePicker()">
   <div id="ashPickBox">
-    <div id="ashPickHead"><b>📦 Stock se ingredient chuno</b><span onclick="ashClosePicker()">✕</span></div>
-    <input type="text" id="ashPickSearch" placeholder="🔍 Search stock..." oninput="ashRenderPicker(this.value)">
+    <div id="ashPickHead"><b>📦 Inventory se ingredient chuno</b><span onclick="ashClosePicker()">✕</span></div>
+    <input type="text" id="ashPickSearch" placeholder="🔍 Search inventory..." oninput="ashRenderPicker(this.value)">
     <div id="ashPickList"></div>
   </div>
 </div>
@@ -6185,7 +6177,7 @@ function ashPickStock(idx) {
 
 
 <script id="recipe-produce">
-/* ===== Batch production: raw material -> finished goods (RecipeStockPos v2) ===== */
+/* ===== Batch production: raw material -> finished goods (RecipeStockPos v4: Inventory = single raw-material source) ===== */
 (function(){
   var pending = {}, seq = 0;
   function call(type, payload){
@@ -6262,47 +6254,21 @@ function ashPickStock(idx) {
     };
   };
 
-  /* ===== Ready Stock (finished goods) layout ===== */
-  function readyOverlay(){
-    var o = document.getElementById('ashReadyOv'); if (o) return o;
-    o = document.createElement('div'); o.id = 'ashReadyOv';
-    o.style.cssText = 'position:fixed;inset:0;background:#f1f5f9;z-index:29000;display:none;flex-direction:column;font-family:sans-serif';
-    o.innerHTML = '<div style="padding:14px 16px;background:linear-gradient(135deg,#0d9488,#0891b2);color:#fff;display:flex;align-items:center;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,.2)">' +
-      '<div style="font-size:16px;font-weight:800;flex:1;text-transform:uppercase;letter-spacing:.4px">Ready Stock</div>' +
-      '<div id="ashReadyClose" style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px">&times;</div></div>' +
-      '<div id="ashReadyGrid" style="flex:1;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(2,1fr);gap:12px;align-content:start"></div>';
-    document.body.appendChild(o);
-    document.getElementById('ashReadyClose').onclick = function(){ o.style.display = 'none'; };
-    return o;
-  }
-  var fin = {};
-  function renderReady(){
-    var g = document.getElementById('ashReadyGrid'); if (!g) return;
-    var keys = Object.keys(fin).filter(function(k){ return fin[k] && fin[k].name; }).sort(function(a, b){ return String(fin[a].name).localeCompare(String(fin[b].name)); });
-    if (!keys.length) { g.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px 10px;color:#94a3b8;font-weight:700">No ready stock yet. Produce a batch to add stock.</div>'; return; }
-    g.innerHTML = keys.map(function(k){
-      var f = fin[k], q = parseFloat(f.qty) || 0;
-      var rc = (typeof recipes !== 'undefined' && Array.isArray(recipes)) ? recipes.find(function(x){ return x && nm(x.name) === nm(f.name); }) : null;
-      var img = rc && rc.img ? '<img src="' + rc.img + '" style="width:100%;height:100%;object-fit:cover">' : '<div style="font-size:46px;display:flex;align-items:center;justify-content:center;height:100%;color:#cbd5e1">🍪</div>';
-      return '<div style="background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 3px 12px rgba(0,0,0,.07);border:2px solid ' + (q > 0 ? '#14b8a6' : '#fecaca') + '">' +
-        '<div style="height:96px;background:#f8fafc">' + img + '</div>' +
-        '<div style="padding:8px 10px;text-align:center"><div style="font-size:11px;font-weight:800;color:#1e293b;text-transform:uppercase;line-height:1.2;min-height:26px">' + esc(f.name) + '</div>' +
-        '<div style="font-size:26px;font-weight:900;color:' + (q > 0 ? '#0d9488' : '#ef4444') + ';line-height:1.1;margin-top:2px">' + (Math.round(q * 1000) / 1000) + '</div>' +
-        '<div style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase">' + esc(f.unit || 'pcs') + ' available</div></div></div>';
-    }).join('');
-  }
-  function updBadge(){
-    var b = document.getElementById('ashReadyCount'); if (!b) return;
-    b.textContent = Object.keys(fin).filter(function(k){ return fin[k] && (parseFloat(fin[k].qty) || 0) > 0; }).length;
-  }
+  /* ===== Ready Stock (v4): Dashboard / Inventory / Recipes me ek jaisa button, overlay parent (index.html) me khulta hai ===== */
   function initReady(){
-    if (window.parent === window || typeof _rawDb === 'undefined') return;
-    var btn = document.createElement('button'); btn.id = 'ashReadyBtn';
-    btn.style.cssText = 'position:fixed;left:14px;bottom:16px;z-index:5000;border:none;background:#0d9488;color:#fff;font-weight:800;font-size:12px;padding:11px 16px;border-radius:24px;box-shadow:0 6px 16px rgba(0,0,0,.3);cursor:pointer';
-    btn.innerHTML = 'READY STOCK <span id="ashReadyCount" style="background:#fff;color:#0d9488;border-radius:10px;padding:1px 7px;margin-left:4px">0</span>';
+    if (window.parent === window) return;
+    var st = document.createElement('style');
+    st.textContent = '.rs-btn{border:none;background:#0d9488;color:#fff;font-weight:800;font-size:12px;letter-spacing:.3px;padding:10px 16px;border-radius:24px;box-shadow:0 4px 12px rgba(15,23,42,.18);cursor:pointer;white-space:nowrap;font-family:inherit;line-height:1.2} .rs-btn .rs-count{display:inline-block;background:#fff;color:#0d9488;border-radius:10px;padding:1px 7px;margin-left:6px;font-weight:900} #ashReadyBtn{position:fixed;left:14px;bottom:16px;z-index:5000}';
+    document.head.appendChild(st);
+    var btn = document.createElement('button'); btn.id = 'ashReadyBtn'; btn.className = 'rs-btn';
+    btn.innerHTML = 'READY STOCK <span class="rs-count">0</span>';
     document.body.appendChild(btn);
-    btn.onclick = function(){ var o = readyOverlay(); renderReady(); o.style.display = 'flex'; };
-    _rawDb.ref('branchData/' + window.BRANCH + '/finished_goods').on('value', function(s){ fin = s.val() || {}; updBadge(); renderReady(); });
+    btn.onclick = function(){ try { window.parent.postMessage({ type: 'OPEN_READY_STOCK' }, '*'); } catch(e){} };
+    window.addEventListener('message', function(e){
+      var d = e.data; if (!d || d.type !== 'READY_COUNT') return;
+      var c = document.querySelector('#ashReadyBtn .rs-count'); if (c) c.textContent = d.count;
+    });
+    try { window.parent.postMessage({ type: 'READY_REQ' }, '*'); } catch(e){}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initReady); else initReady();
 })();
