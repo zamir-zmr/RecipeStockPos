@@ -816,6 +816,7 @@ function _setAppModeReal(m){
     if(!pos && typeof adjustHeaderSpacer==='function') adjustHeaderSpacer();
     if(rec){ positionRecFrame(); setTimeout(positionRecFrame,80); setTimeout(positionRecFrame,450); }
     if(pos && window._kpFlushPos) setTimeout(window._kpFlushPos,30);
+    if(pos){ try{ var _pf=document.getElementById('posFrame'); if(_pf && _pf.contentWindow) _pf.contentWindow.postMessage({type:'GO_DASH'},'*'); }catch(e){} }
 }
 
 window.posRole=null;
@@ -8886,5 +8887,30 @@ body.mode-rec, body.mode-rec *{transition:none !important;animation:none !import
   }
   window.openPosVis=function(){ var o=ov(); q=''; document.getElementById('posVisQ').value=''; render(); o.style.display='flex'; };
   window._onStocksChanged=function(){ var o=document.getElementById('posVisOv'); if(o&&o.style.display!=='none') render(); };
+})();
+</script>
+
+<script id="pos-vis-bridge">
+/* POS "Manage Items" (Show / Don't Show) <-> stocks.posHidden */
+(function(){
+  var open=false;
+  function pf(){ var f=document.getElementById('posFrame'); return f&&f.contentWindow; }
+  function push(){
+    if(!open) return;
+    var st=window._getStocks?window._getStocks():{}, cs=window._getCats?window._getCats():{}, items=[];
+    Object.keys(st).forEach(function(id){ var x=st[id]; if(!x||!x.name) return;
+      items.push({id:id,name:x.name,cat:(cs[x.catId]||{}).name||'',photo:x.img||'',hidden:!!x.posHidden}); });
+    items.sort(function(a,b){ return String(a.cat).localeCompare(String(b.cat))||String(a.name).localeCompare(String(b.name)); });
+    try{ pf().postMessage({type:'VIS_DATA',items:items},'*'); }catch(e){}
+  }
+  var prev=window._onStocksChanged;
+  window._onStocksChanged=function(){ try{ if(prev) prev(); }catch(e){} push(); };
+  window.addEventListener('message',function(e){
+    var w=pf(); if(!w||e.source!==w) return;
+    var d=e.data; if(!d||typeof d!=='object') return;
+    if(d.type==='VIS_OPEN'){ open=true; push(); }
+    if(d.type==='VIS_CLOSE'){ open=false; }
+    if(d.type==='VIS_SET' && d.id){ db.ref('stocks/'+d.id+'/posHidden').set(d.hidden?true:null); }
+  });
 })();
 </script>
