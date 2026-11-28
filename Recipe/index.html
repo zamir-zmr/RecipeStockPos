@@ -1619,7 +1619,6 @@ body.ash-ai-open > *:not(#ashAiFrameOverlay):not(#ashAiBackdrop):not(script):not
 <style>#catManagerList .draggable-item{min-height:46px;box-sizing:border-box}#catManagerList .draggable-item > div:last-child{flex-shrink:0;margin-left:8px}</style>
 <style id="no-anim">*,*::before,*::after{transition:none !important;animation:none !important;scroll-behavior:auto !important}</style></head>
 <body onload="initApp()">
-<div id="ashSplash"><div class="ash-sp-stage"><i class="ash-sp-ring"></i><i class="ash-sp-ring r2"></i><img class="ash-sp-logo" src="icon-192.png" alt="ASH COSTING" width="112" height="112"></div><div class="ash-sp-name">ASH COSTING</div><div class="ash-sp-bar"><i></i></div></div>
 <script>
 (function () {
     var sp = document.getElementById('ashSplash'), meta = document.getElementById('ash-theme');
@@ -1629,9 +1628,7 @@ body.ash-ai-open > *:not(#ashAiFrameOverlay):not(#ashAiBackdrop):not(script):not
         if (meta) meta.setAttribute('content', '#07c1c1'); document.documentElement.style.background = '#07c1c1';
         setTimeout(function () { if (sp.isConnected) sp.remove(); }, 800);
     }
-    function hide() { setTimeout(out, 1900); }
-    if (document.readyState === 'complete') hide(); else window.addEventListener('load', hide);
-    setTimeout(out, 5000);   // failsafe
+    if (meta) meta.setAttribute('content', '#07c1c1'); document.documentElement.style.background = '#07c1c1';
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
         window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
     }
