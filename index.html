@@ -758,11 +758,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:' && location.pr
         
       
         
-<div class="nav-switch">
-                <button type="button" id="navPos" class="nav-sw-btn active" onclick="setAppMode('pos')"><i class="fas fa-receipt"></i> POS System</button>
-                <button type="button" id="navInv" class="nav-sw-btn" onclick="setAppMode('inv')"><i class="fas fa-box"></i> Inventory</button>
-                <button type="button" id="navRec" class="nav-sw-btn" onclick="setAppMode('rec')"><i class="fas fa-book-open"></i> Recipes</button>
-            </div>
         <div class="header-actions">
             
             <!-- HAMBURGER BUTTON -->
@@ -7370,8 +7365,28 @@ async function runSalesExport() {
     window._kpFlushPos=function(){ if(_sendDirty){ _sendDirty=false; _sendNow(); } };
     function _sendNow(){
         if(!stocksCache||!frame||!frame.contentWindow) return;
-        try{ frame.contentWindow.postMessage({type:'INV_SYNC',stocks:stocksCache,categories:catsCache},'*'); }catch(e){}
+        try{ frame.contentWindow.postMessage({type:'INV_SYNC',stocks:viewStocks(),categories:catsCache},'*'); }catch(e){}
     }
+    var finCache={}, recNames={};
+    function _n(x){ return String(x==null?'':x).replace(/\s+/g,' ').trim().toLowerCase(); }
+    function _fk(x){ return _n(x).replace(/[.#$\[\]\/]/g,'_'); }
+    function viewStocks(){
+        var fq={}, out={}, st=stocksCache||{};
+        Object.keys(finCache).forEach(function(k){ var f=finCache[k]; if(f&&f.name) fq[_n(f.name)]=parseFloat(f.qty)||0; });
+        Object.keys(st).forEach(function(id){
+            var x=st[id]; if(!x||!x.name){ out[id]=x; return; }
+            var n=_n(x.name), c=Object.assign({},x);
+            if(Object.prototype.hasOwnProperty.call(fq,n)) c.qty=String(fq[n]); else if(recNames[n]) c.qty='0';
+            out[id]=c;
+        });
+        return out;
+    }
+    db.ref('finished_goods').on('value',function(s){ finCache=s.val()||{}; send(); });
+    db.ref('recipe/shared_recipes_list').on('value',function(s){
+        var v=s.val()||[]; recNames={};
+        (Array.isArray(v)?v:Object.keys(v).map(function(k){return v[k];})).forEach(function(r){ if(r&&r.name) recNames[_n(r.name)]=1; });
+        send();
+    });
     db.ref('stocks').on('value',function(s){ stocksCache=s.val()||{}; send(); });
     db.ref('categories').on('value',function(s){ catsCache=s.val()||{}; send(); });
     function findCatId(name){
@@ -7538,14 +7553,17 @@ async function runSalesExport() {
         if(d.type==='POS_STOCK_DELTA' && Array.isArray(d.deltas)){
             d.deltas.forEach(function(x){
                 if(!x||!x.id||!isFinite(x.delta)) return;
-                var _dl=Number(x.delta);
-                var _p=(Number(_dl)!==0)?db.ref('stocks/'+x.id+'/qty').transaction(function(q){
-                    if(q===null) return q;
-                    return Math.max(0,(parseFloat(q)||0)+_dl).toFixed(2);
-                }):Promise.resolve();
-                var _hd=(x.histDelta!==undefined&&isFinite(x.histDelta))?Number(x.histDelta):_dl;
-                try{ posHistory(x.id, x.reason||'manual', _hd); }catch(e){}
-                Promise.resolve(_p).catch(function(){}).then(function(){ scheduleRecon(x.id); });
+                var _dl=Number(x.delta); if(!_dl) return;
+                var s=(stocksCache||{})[x.id]; if(!s||!s.name) return;
+                var n=_n(s.name), fk=null;
+                Object.keys(finCache).forEach(function(k){ if(finCache[k]&&_n(finCache[k].name)===n) fk=k; });
+                if(!fk){ if(recNames[n]) fk=_fk(s.name); else return; }   // only finished goods are reduced by POS sales
+                db.ref('finished_goods/'+fk).transaction(function(cur){
+                    cur=cur||{name:String(s.name),qty:0,unit:s.unit||'pcs'};
+                    cur.qty=Math.round(Math.max(0,(parseFloat(cur.qty)||0)+_dl)*1000)/1000;
+                    cur.updated=Date.now();
+                    return cur;
+                });
             });
         }
     });
@@ -8654,8 +8672,16 @@ html body .stock-card:not(.list-mode) > .card-body{flex:1 1 auto !important;heig
                     try{ window._posHistory(r.id,'production',-need); }catch(x){}
                     try{ window._scheduleRecon(r.id); }catch(x){}
                 }
+                var outQty=Number(d.outQty)||0;
+                if(outQty>0){
+                    var outName=String(d.outName||d.recipe||'').trim(), fk=norm(outName).replace(/[.#$\[\]\/]/g,'_');
+                    await db.ref('finished_goods/'+fk).transaction(function(cur){
+                        cur=cur||{};
+                        return {name:cur.name||outName,qty:r3((parseFloat(cur.qty)||0)+outQty),unit:String(d.outUnit||cur.unit||'pcs'),updated:Date.now()};
+                    });
+                }
                 var by=''; try{ by=currentUser; }catch(x){}
-                await db.ref('recipe/production_log').push({recipe:String(d.recipe||''),batches:batches,time:Date.now(),by:by||'',branch:window.BRANCH,
+                await db.ref('recipe/production_log').push({recipe:String(d.recipe||''),batches:batches,output:outQty,outputUnit:String(d.outUnit||''),time:Date.now(),by:by||'',branch:window.BRANCH,
                     items:rows.map(function(r){ return {name:r.name,matched:!!r.matched,qty:r.need,unit:r.unit||''}; })});
                 reply({type:'REC_PRODUCE_RESULT',reqId:d.reqId,ok:true,rows:rows});
             }catch(err){ reply({type:'REC_PRODUCE_RESULT',reqId:d.reqId,ok:false,error:String(err&&err.message||err)}); }
@@ -8666,4 +8692,23 @@ html body .stock-card:not(.list-mode) > .card-body{flex:1 1 auto !important;heig
     window.addEventListener('orientationchange',function(){ setTimeout(function(){ if(document.body.classList.contains('mode-rec')) positionRecFrame(); },300); });
     if(window.ResizeObserver){ var h=document.querySelector('.app-header'); if(h) new ResizeObserver(function(){ if(document.body.classList.contains('mode-rec')) positionRecFrame(); }).observe(h); }
 })();
+</script>
+
+<style id="gnav-css">
+#gNav{position:fixed;top:0;left:0;right:0;height:50px;z-index:1100;display:flex;gap:8px;padding:6px 10px;box-sizing:border-box;background:var(--bg,#fff);border-bottom:1px solid var(--border,#e2e8f0)}
+#gNav .nav-sw-btn{flex:1;height:38px !important;padding:0 6px !important;margin:0 !important;justify-content:center}
+html body .app-header{top:50px !important}
+html body.mode-pos #posFrame{top:50px !important;height:calc(100dvh - 50px) !important}
+html body.mode-rec #recFrame{top:50px !important;height:calc(100dvh - 50px) !important}
+body.mode-rec .app-header, body.mode-rec #headerSpacer{display:none !important}
+body.mode-rec, body.mode-rec *{transition:none !important;animation:none !important;scroll-behavior:auto !important}
+</style>
+<div id="gNav">
+<button type="button" id="navPos" class="nav-sw-btn active" onclick="setAppMode('pos')"><i class="fas fa-receipt"></i> POS System</button>
+<button type="button" id="navInv" class="nav-sw-btn" onclick="setAppMode('inv')"><i class="fas fa-box"></i> Inventory</button>
+<button type="button" id="navRec" class="nav-sw-btn" onclick="setAppMode('rec')"><i class="fas fa-book-open"></i> Recipes</button>
+</div>
+<script>
+(function(){ var h=document.querySelector('.app-header'); if(typeof adjustHeaderSpacer==='function') setTimeout(adjustHeaderSpacer,50);
+ var m=document.body.classList; var b=document.getElementById('navPos'); if(b) b.classList.toggle('active',m.contains('mode-pos')); })();
 </script>
