@@ -1617,7 +1617,7 @@ body.ash-ai-open > *:not(#ashAiFrameOverlay):not(#ashAiBackdrop):not(script):not
 #sp-logo-img{border-radius:50% !important}
 </style>
 <style>#catManagerList .draggable-item{min-height:46px;box-sizing:border-box}#catManagerList .draggable-item > div:last-child{flex-shrink:0;margin-left:8px}</style>
-</head>
+<style id="no-anim">*,*::before,*::after{transition:none !important;animation:none !important;scroll-behavior:auto !important}</style></head>
 <body onload="initApp()">
 <div id="ashSplash"><div class="ash-sp-stage"><i class="ash-sp-ring"></i><i class="ash-sp-ring r2"></i><img class="ash-sp-logo" src="icon-192.png" alt="ASH COSTING" width="112" height="112"></div><div class="ash-sp-name">ASH COSTING</div><div class="ash-sp-bar"><i></i></div></div>
 <script>
@@ -6185,7 +6185,7 @@ function ashPickStock(idx) {
 
 
 <script id="recipe-produce">
-/* ===== Batch production -> deduct raw material from Inventory (RecipeStockPos v1) ===== */
+/* ===== Batch production: raw material -> finished goods (RecipeStockPos v2) ===== */
 (function(){
   var pending = {}, seq = 0;
   function call(type, payload){
@@ -6203,9 +6203,10 @@ function ashPickStock(idx) {
     d.ok ? p.resolve(d) : p.reject(new Error(d.error || 'Failed'));
   });
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function nm(s){ return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase(); }
   function itemsOf(r){
     return (r.items || []).filter(function(it){ return Number(it.used) > 0; }).map(function(it){
-      var s = (typeof stock !== 'undefined' && Array.isArray(stock)) ? stock.find(function(x){ return x && x.name === it.name; }) : null;
+      var s = (typeof stock !== 'undefined' && Array.isArray(stock)) ? stock.find(function(x){ return x && nm(x.name) === nm(it.name); }) : null;
       return { name: it.name, used: Number(it.used) || 0, unit: String(it.unit || '').trim(), base: (s && s.base) ? Number(s.base) : (Number(it.total) || 1) };
     });
   }
@@ -6232,24 +6233,80 @@ function ashPickStock(idx) {
     m.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:30000;display:flex;align-items:center;justify-content:center;padding:14px;font-family:sans-serif';
     m.innerHTML = '<div style="background:#fff;border-radius:18px;max-width:520px;width:100%;max-height:88vh;display:flex;flex-direction:column;overflow:hidden">' +
       '<div style="padding:14px 18px;background:#0d9488;color:#fff;font-weight:800">Produce: ' + esc(r.name) + ' &times; ' + batches + ' batch' + (batches === 1 ? '' : 'es') + '</div>' +
-      '<div style="padding:10px 14px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="color:#64748b;text-align:right"><th style="text-align:left;padding:4px">Ingredient</th><th>Deduct</th><th>In stock</th><th></th></tr></thead><tbody>' + html + '</tbody></table>' +
+      '<div style="display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid #e2e8f0"><label style="font-weight:800;font-size:12px;flex:1">Yield per batch</label>' +
+      '<input id="ashYield" type="number" min="0" step="any" value="' + esc(r.yieldQty || '') + '" style="width:84px;padding:8px;border:2px solid #0d9488;border-radius:10px;font-weight:800;text-align:center">' +
+      '<input id="ashYieldUnit" type="text" value="' + esc(r.yieldUnit || 'pcs') + '" style="width:60px;padding:8px;border:1px solid #cbd5e1;border-radius:10px;text-align:center"></div>' +
+      '<div id="ashYieldTotal" style="padding:8px 14px;font-weight:800;font-size:13px;color:#0d9488"></div>' +
+      '<div style="padding:4px 14px 10px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="color:#64748b;text-align:right"><th style="text-align:left;padding:4px">Ingredient</th><th>Deduct</th><th>In stock</th><th></th></tr></thead><tbody>' + html + '</tbody></table>' +
       (anyShort ? '<p style="color:#ef4444;font-size:12px;font-weight:700;margin:10px 0 0">Some items are short - stock will be set to 0 for them.</p>' : '') +
       (nMiss ? '<p style="color:#64748b;font-size:12px;margin:6px 0 0">' + nMiss + ' item(s) not found in Inventory by name will be skipped.</p>' : '') + '</div>' +
       '<div style="display:flex;gap:10px;padding:12px 14px;border-top:1px solid #e2e8f0"><button id="ashProdNo" style="flex:1;padding:12px;border:1px solid #cbd5e1;background:#fff;border-radius:12px;font-weight:800;cursor:pointer">CANCEL</button>' +
       '<button id="ashProdYes" style="flex:1;padding:12px;border:none;background:#0d9488;color:#fff;border-radius:12px;font-weight:800;cursor:pointer">CONFIRM PRODUCTION</button></div></div>';
     document.body.appendChild(m);
+    var yEl = document.getElementById('ashYield'), uEl = document.getElementById('ashYieldUnit'), tEl = document.getElementById('ashYieldTotal');
+    function upd(){ var y = parseFloat(yEl.value) || 0; tEl.textContent = y > 0 ? ('Ready stock +' + (Math.round(y * batches * 1000) / 1000) + ' ' + (uEl.value || 'pcs')) : 'Enter yield per batch (e.g. 50)'; }
+    yEl.oninput = upd; uEl.oninput = upd; upd();
     document.getElementById('ashProdNo').onclick = closeModal;
     document.getElementById('ashProdYes').onclick = async function(){
+      var y = parseFloat(yEl.value) || 0, unit = (uEl.value || 'pcs').trim() || 'pcs';
+      if (!(y > 0)) { showToast('Enter yield per batch', true); yEl.focus(); return; }
       this.disabled = true; this.textContent = 'Working...';
       try {
-        var res = await call('REC_PRODUCE', { recipe: r.name, batches: batches, items: items });
+        r.yieldQty = y; r.yieldUnit = unit;
+        try { syncRecipeToCloud(); } catch(x){}
+        var res = await call('REC_PRODUCE', { recipe: r.name, batches: batches, items: items, outName: r.name, outQty: Math.round(y * batches * 1000) / 1000, outUnit: unit });
         closeModal();
         var n = res.rows.filter(function(x){ return x.matched && x.need > 0; }).length;
-        showToast('Production saved - ' + n + ' item(s) deducted from Inventory');
+        showToast('Production saved - ' + n + ' item(s) deducted, +' + (Math.round(y * batches * 1000) / 1000) + ' ' + unit + ' ready stock');
       } catch(err){ closeModal(); showToast('Production failed: ' + err.message, true); }
     };
   };
+
+  /* ===== Ready Stock (finished goods) layout ===== */
+  function readyOverlay(){
+    var o = document.getElementById('ashReadyOv'); if (o) return o;
+    o = document.createElement('div'); o.id = 'ashReadyOv';
+    o.style.cssText = 'position:fixed;inset:0;background:#f1f5f9;z-index:29000;display:none;flex-direction:column;font-family:sans-serif';
+    o.innerHTML = '<div style="padding:14px 16px;background:linear-gradient(135deg,#0d9488,#0891b2);color:#fff;display:flex;align-items:center;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,.2)">' +
+      '<div style="font-size:16px;font-weight:800;flex:1;text-transform:uppercase;letter-spacing:.4px">Ready Stock</div>' +
+      '<div id="ashReadyClose" style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px">&times;</div></div>' +
+      '<div id="ashReadyGrid" style="flex:1;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(2,1fr);gap:12px;align-content:start"></div>';
+    document.body.appendChild(o);
+    document.getElementById('ashReadyClose').onclick = function(){ o.style.display = 'none'; };
+    return o;
+  }
+  var fin = {};
+  function renderReady(){
+    var g = document.getElementById('ashReadyGrid'); if (!g) return;
+    var keys = Object.keys(fin).filter(function(k){ return fin[k] && fin[k].name; }).sort(function(a, b){ return String(fin[a].name).localeCompare(String(fin[b].name)); });
+    if (!keys.length) { g.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px 10px;color:#94a3b8;font-weight:700">No ready stock yet. Produce a batch to add stock.</div>'; return; }
+    g.innerHTML = keys.map(function(k){
+      var f = fin[k], q = parseFloat(f.qty) || 0;
+      var rc = (typeof recipes !== 'undefined' && Array.isArray(recipes)) ? recipes.find(function(x){ return x && nm(x.name) === nm(f.name); }) : null;
+      var img = rc && rc.img ? '<img src="' + rc.img + '" style="width:100%;height:100%;object-fit:cover">' : '<div style="font-size:46px;display:flex;align-items:center;justify-content:center;height:100%;color:#cbd5e1">🍪</div>';
+      return '<div style="background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 3px 12px rgba(0,0,0,.07);border:2px solid ' + (q > 0 ? '#14b8a6' : '#fecaca') + '">' +
+        '<div style="height:96px;background:#f8fafc">' + img + '</div>' +
+        '<div style="padding:8px 10px;text-align:center"><div style="font-size:11px;font-weight:800;color:#1e293b;text-transform:uppercase;line-height:1.2;min-height:26px">' + esc(f.name) + '</div>' +
+        '<div style="font-size:26px;font-weight:900;color:' + (q > 0 ? '#0d9488' : '#ef4444') + ';line-height:1.1;margin-top:2px">' + (Math.round(q * 1000) / 1000) + '</div>' +
+        '<div style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase">' + esc(f.unit || 'pcs') + ' available</div></div></div>';
+    }).join('');
+  }
+  function updBadge(){
+    var b = document.getElementById('ashReadyCount'); if (!b) return;
+    b.textContent = Object.keys(fin).filter(function(k){ return fin[k] && (parseFloat(fin[k].qty) || 0) > 0; }).length;
+  }
+  function initReady(){
+    if (window.parent === window || typeof _rawDb === 'undefined') return;
+    var btn = document.createElement('button'); btn.id = 'ashReadyBtn';
+    btn.style.cssText = 'position:fixed;left:14px;bottom:16px;z-index:5000;border:none;background:#0d9488;color:#fff;font-weight:800;font-size:12px;padding:11px 16px;border-radius:24px;box-shadow:0 6px 16px rgba(0,0,0,.3);cursor:pointer';
+    btn.innerHTML = 'READY STOCK <span id="ashReadyCount" style="background:#fff;color:#0d9488;border-radius:10px;padding:1px 7px;margin-left:4px">0</span>';
+    document.body.appendChild(btn);
+    btn.onclick = function(){ var o = readyOverlay(); renderReady(); o.style.display = 'flex'; };
+    _rawDb.ref('branchData/' + window.BRANCH + '/finished_goods').on('value', function(s){ fin = s.val() || {}; updBadge(); renderReady(); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initReady); else initReady();
 })();
 </script>
+
 </body>
 </html>
