@@ -571,7 +571,8 @@
     /* ===== Recipes mode (RecipeStockPos v1) ===== */
     #recFrame { position:fixed; left:0; right:0; bottom:0; top:90px; width:100%; height:calc(100dvh - 90px); border:0; background:#fff; z-index:700; display:none; }
     body.mode-rec #recFrame { display:block; }
-    body.mode-rec { overflow:hidden; }
+    body.mode-rec { overflow:auto !important; min-height:0 !important; }
+    body.mode-rec::after { content:""; display:block; height:calc(100dvh + 160px); pointer-events:none; }
     body.mode-rec .container > *:not(.app-header):not(#headerSpacer):not(#hamburgerMenu):not(#recFrame):not(#posFrame):not(script) { display:none !important; }
     body:not(.mode-rec) #recFrame { display:none !important; }
 </style>

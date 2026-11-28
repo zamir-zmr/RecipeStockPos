@@ -1038,7 +1038,6 @@ body { width: 100%; }
 
         
         <div id="dashTileInventory" class="dash-tile bg-reports" onclick="showInventoryDash()"><span>📦</span>Inventory</div>
-        <div id="dashTilePurchase" class="dash-tile bg-reports" onclick="openPurchaseLayout()"><span>🛒</span>Purchase</div>
         <div id="dashTileInvMod" class="dash-tile bg-reports" onclick="showInvMod()" style="display:none;text-align:center;line-height:1.2;padding:0 6px;box-sizing:border-box;"><span>🧾</span>Invoice NO. Modification</div>
         <div class="dash-tile bg-pos" onclick="goPosHome()"><span>🖥️</span>POS</div>
         <div class="dash-tile bg-logout" onclick="doLogout()"><span>⬅️</span>Logout</div>
@@ -5508,13 +5507,6 @@ function invModResetAll() {
             <div class="mo-txt"><div class="mo-title">📦 Show Inventory on Dashboard</div><div class="mo-hint">Inventory tile on Dashboard</div></div>
             <label class="mo-sw">
                 <input type="checkbox" id="dashInvToggle" onchange="toggleDashItem('asb_show_dash_inventory', this)">
-                <span class="tr"></span><span class="kn"></span>
-            </label>
-        </div>
-        <div class="mo-row" style="--c:#10b981;">
-            <div class="mo-txt"><div class="mo-title">🛒 Show Purchase on Dashboard</div><div class="mo-hint">Purchase button on Dashboard</div></div>
-            <label class="mo-sw">
-                <input type="checkbox" id="dashPurchaseToggle" onchange="toggleDashItem('asb_show_dash_purchase', this)">
                 <span class="tr"></span><span class="kn"></span>
             </label>
         </div>
