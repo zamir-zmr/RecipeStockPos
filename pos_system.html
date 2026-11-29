@@ -9937,8 +9937,7 @@ body.pos-manage .pc-item{animation:pcShake .35s ease-in-out infinite;outline:2px
   <div class="im-top"><div id="imPh" class="im-ph"></div><div id="imNm" class="im-nm"></div>
     <div class="im-chips"><div class="im-chip">Price<b id="imCurPr">-</b></div><div class="im-chip">In stock<b id="imCurQty">-</b></div></div></div>
   <div class="im-body">
-    <label>Selling price (<span class="imCur"></span>)</label><input id="imPrice" type="number" min="0" step="any" inputmode="decimal">
-    <label>Bundle quantity (pieces per 1 sale)</label><input id="imBundle" type="number" min="1" step="1" inputmode="numeric" placeholder="1 = no bundle">
+    <label>Price per piece / unit (<span class="imCur"></span>)</label><input id="imPrice" type="number" min="0" step="any" inputmode="decimal">
     <div id="imMap" class="im-map"></div>
     <div id="imErr" class="im-err"></div>
   </div>
@@ -9962,9 +9961,9 @@ body.pos-manage .pc-item{animation:pcShake .35s ease-in-out infinite;outline:2px
   };
   function closeIm(){ $('imOv').style.display='none'; cur=null; info=null; }
   function updMap(){
-    var p=parseFloat($('imPrice').value), b=Math.floor(Number($('imBundle').value))||1, m=$('imMap');
+    var p=parseFloat($('imPrice').value), m=$('imMap');
     if(isNaN(p)) { m.textContent=''; return; }
-    m.textContent = b>1 ? (money(p)+' '+curCode()+' = '+b+' pcs  ·  1 sale deducts '+b+' pcs from stock') : (money(p)+' '+curCode()+' per 1 pc');
+    m.textContent = money(p)+' '+curCode()+' per 1 pc';
   }
   window.openItemManage=function(i){
     cur=i; info=null;
@@ -9974,23 +9973,21 @@ body.pos-manage .pc-item{animation:pcShake .35s ease-in-out infinite;outline:2px
     $('imCurQty').textContent=(i.stock===null||i.stock===undefined)?'-':i.stock;
     Array.prototype.forEach.call(document.querySelectorAll('.imCur'),function(e){ e.textContent=curCode(); });
     $('imPrice').value=i.price;
-    $('imBundle').value=''; $('imErr').textContent='';
+    $('imErr').textContent='';
     var linked=!!(i.invId && window.parent!==window);
-    $('imBundle').disabled=!linked; $('imBundle').placeholder=linked?'1 = no bundle':'Not linked to Recipes';
     updMap();
     $('imOv').style.display='flex';
     if(linked){ try{ window.parent.postMessage({type:'ITEM_INFO',id:i.invId},'*'); }catch(e){} }
   };
-  $('imPrice').oninput=updMap; $('imBundle').oninput=updMap;
+  $('imPrice').oninput=updMap;
   $('imCancel').onclick=closeIm;
   $('imOv').addEventListener('click',function(e){ if(e.target===$('imOv')) closeIm(); });
   $('imSave').onclick=function(){
     if(!cur) return;
-    var p=parseFloat($('imPrice').value), bs=$('imBundle').value.trim(), b=bs===''?1:Math.floor(Number(bs));
+    var p=parseFloat($('imPrice').value);
     if(isNaN(p)||p<0){ $('imErr').textContent='Enter a valid price.'; return; }
-    if(!$('imBundle').disabled && (isNaN(b)||b<1)){ $('imErr').textContent='Bundle quantity must be 1 or more.'; return; }
     cur.price=p;
-    if(cur.invId && window.parent!==window){ try{ window.parent.postMessage({type:'ITEM_SET',id:cur.invId,price:p,bundleQty:b},'*'); }catch(e){} }
+    if(cur.invId && window.parent!==window){ try{ window.parent.postMessage({type:'ITEM_SET',id:cur.invId,price:p},'*'); }catch(e){} }
     try{ saveAll(); }catch(e){}
     try{ render(); }catch(e){}
     closeIm();
@@ -10000,7 +9997,6 @@ body.pos-manage .pc-item{animation:pcShake .35s ease-in-out infinite;outline:2px
     if(d.type==='ITEM_INFO_DATA' && cur && String(cur.invId)===String(d.id)){
       info=d;
       if(d.ok){
-        $('imBundle').value=d.bundleQty>1?d.bundleQty:'';
         $('imCurQty').textContent=d.pieces+' pcs';
         updMap();
       }

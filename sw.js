@@ -1,5 +1,5 @@
-/* RecipeStockPos v20 — no offline data cache: everything comes live from the network */
-const CACHE = 'recipestockpos-v20';
+/* RecipeStockPos v21 — no offline data cache: everything comes live from the network */
+const CACHE = 'recipestockpos-v21';
 
 self.addEventListener('install', e => { self.skipWaiting(); });
 
