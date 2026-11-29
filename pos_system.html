@@ -27,7 +27,7 @@
 })();
 </script>
 
-    <title>RecipeStockPos POS</title>
+    <title>ASH BAKES POS</title>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -696,7 +696,7 @@ body { width: 100%; }
         <div class="pos-main-header" style="display:flex;justify-content:space-between;align-items:center">
             <div class="logo-box">
                 <button id="hb" class="hb-home" onclick="history.back()" title="Home" aria-label="Home" style="display:none"><svg viewBox="0 0 24 24" width="26" height="26" fill="#fff" aria-hidden="true"><path d="M12 3.2 2.6 11.4a1 1 0 0 0 .66 1.76H5V20a1 1 0 0 0 1 1h4v-5h4v5h4a1 1 0 0 0 1-1v-6.84h1.74a1 1 0 0 0 .66-1.76L12 3.2z"/></svg><span class="hb-home-tx">Home</span></button>
-                <div class="logo-circle" id="main-logo-container"><b>KP</b><span>HARDWARE</span></div>
+                <div class="logo-circle" id="main-logo-container"><img src="icon-192.png" alt="ASH BAKES"></div>
                 <div style="display:flex;flex-direction:column;align-items:flex-start;min-width:0"><span id="loginBadge" style="font-size:9px;font-weight:800;color:#64748b;letter-spacing:.4px;text-transform:uppercase;line-height:1;margin-bottom:3px;white-space:nowrap"></span><b id="shopNameHdr" style="color:var(--primary); text-align:left;">KP<br>HARDWARE</b></div>
 
                 
@@ -1540,7 +1540,7 @@ function exportMenuJSON() {
     let blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
     let link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = `KP_${localStorage.getItem('asb_branch')=== 'mumbai'?'Mumbai':'Delhi'}_ProductData_${new Date().toISOString().split('T')[0]}.json`;
+    link.download = `ASH_${localStorage.getItem('asb_branch')=== 'mumbai'?'AlKhuwair':'AlHail'}_ProductData_${new Date().toISOString().split('T')[0]}.json`;
     link.click();
 }
 
@@ -2156,12 +2156,14 @@ function processPastedJson() {
     function loadSavedLogo() { try { let savedPhoto = localStorage.getItem('savedPhotoUrl'); if (savedPhoto) displayLogo(savedPhoto); } catch(e) {} }
 
     /* ===== Shop / Receipt info: localStorage cache + Firebase sync (asb_shop_info) ===== */
-    const SHOP_DEFAULTS = { name: 'KP HARDWARE', addr: 'Africa', phone: '123456789', vat: '', hall: 'Take Away Hall', footer: '' };
+    const SHOP_DEFAULTS = { name: 'ASH BAKES', addr: (localStorage.getItem('asb_branch') === 'mumbai' ? 'Al Khuwair' : 'Al Hail'), phone: '123456789', vat: '', hall: 'Take Away Hall', footer: '' };
     function getShopInfo() {
         let o = {};
         try { o = JSON.parse(localStorage.getItem('asb_shop_info')) || {}; } catch (e) { o = {}; }
         const s = {};
         Object.keys(SHOP_DEFAULTS).forEach(k => { s[k] = (o[k] !== undefined && o[k] !== null) ? String(o[k]) : SHOP_DEFAULTS[k]; });
+        if (/^\s*kp\s*hardware\s*$/i.test(s.name)) s.name = 'ASH BAKES';
+        if (/^\s*africa\s*$/i.test(s.addr)) s.addr = SHOP_DEFAULTS.addr;
         if (window.__bdShopOverride) return Object.assign(s, window.__bdShopOverride);
         return s;
     }
@@ -2395,7 +2397,7 @@ function processPastedJson() {
         let head = cols.map(c => `<th${c[2] ? ' class="n"' : ''}>${e(T[c[1]])}</th>`).join('');
         const rows = items.map((it, i) => '<tr>' + cols.map(c => `<td${c[2] ? ' class="n"' : ''}>${c[3](it, i)}</td>`).join('') + '</tr>').join('');
         let logoHtml = (D.logo.show && logo) ? `<img class="logo" ${bdAtLogo(D.logo, 'logo')} src="${logo}" onerror="this.style.display='none'">` : '';
-        const terms = D.terms.text || shop.footer || ('All hardware items, tools, and building materials purchased from ' + shop.name + ' are sold in good working condition. Goods checked and delivered are non-refundable and non-exchangeable unless covered by a manufacturer warranty.');
+        const terms = D.terms.text || shop.footer || ('All items purchased from ' + shop.name + ' are freshly baked. Please check your order at the time of purchase; food items are non-refundable and non-exchangeable.');
         const S = D.summary;
         const footLine = D.footer.text || (e(shop.name) + (shop.addr ? ' - ' + e(shop.addr) : '') + (shop.phone ? ' - Tel: ' + e(shop.phone) : '') + (shop.vat ? ' - VAT: ' + e(shop.vat) : ''));
         const footHtml = D.footer.text ? e(D.footer.text) : footLine;
@@ -5069,7 +5071,7 @@ function exportToExcel() {
     ws['!cols'] = [{wch:10}, {wch:10}, {wch:12}, {wch:12}, {wch:12}, {wch:14}];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Report");
-    XLSX.writeFile(wb, `KP_HARDWARE_REPORT_${start}.xlsx`);
+    XLSX.writeFile(wb, `ASH_BAKES_REPORT_${start}.xlsx`);
 }
 // Inventory helper: sign = -1 reduces stock (on sale), +1 restores stock (on delete/edit rollback)
 function adjustStockForItems(items, sign) {
@@ -5151,7 +5153,7 @@ function logSale(total, bNo) {
 }
 
 function bkBranch(){ return localStorage.getItem('asb_branch') === 'mumbai' ? 'mumbai' : 'delhi'; }
-function bkBranchName(b){ return b === 'mumbai' ? 'Mumbai' : 'Delhi'; }
+function bkBranchName(b){ return b === 'mumbai' ? 'Al Khuwair' : 'Al Hail'; }
 let _bkMode = 'export', _impKind = 'product';
 
 function openBackupMenu(mode){
@@ -6649,7 +6651,7 @@ input[type="checkbox"] { accent-color: #0d9488; }
             } else if (localStorage.getItem('logoFromFb') === '1') {
                 localStorage.removeItem('savedPhotoUrl'); localStorage.removeItem('logoFromFb');
                 var el = document.getElementById('main-logo-container');
-                if (el) el.innerHTML = '<b>KP</b><span>HARDWARE</span>';
+                if (el) el.innerHTML = '<img src="icon-192.png" alt="ASH BAKES" style="width:100%;height:100%;object-fit:cover">';
                 var pv = document.getElementById('logo-preview-box'); if (pv) pv.innerHTML = 'Box';
             }
         } catch(e){}
@@ -6885,7 +6887,7 @@ body.role-user #spwBtn{display:none!important}
     if(a){
       ls.style.display='none'; try{ if(window.goDashHome) setTimeout(goDashHome,0); }catch(e){}
       document.body.classList.toggle('role-user', a.r!=='manager');
-      var b=document.getElementById('loginBadge'); if(b){ var _br=localStorage.getItem('asb_branch')=== 'mumbai'?'Mumbai':'Delhi'; b.textContent=a.u+' · '+(a.r==='manager'?'Manager':'User'); var _s2=document.createElement('span'); _s2.textContent='📍 '+_br; _s2.style.cssText='display:block;color:#0d9488;margin-top:3px;font-size:10px;font-weight:900;letter-spacing:.4px'; b.appendChild(_s2); }
+      var b=document.getElementById('loginBadge'); if(b){ var _br=localStorage.getItem('asb_branch')=== 'mumbai'?'Al Khuwair':'Al Hail'; b.textContent=a.u+' · '+(a.r==='manager'?'Manager':'User'); var _s2=document.createElement('span'); _s2.textContent='📍 '+_br; _s2.style.cssText='display:block;color:#0d9488;margin-top:3px;font-size:10px;font-weight:900;letter-spacing:.4px'; b.appendChild(_s2); }
       post(a);
     } else {
       ls.style.display='flex';
@@ -6983,8 +6985,8 @@ body.role-user #spwBtn{display:none!important}
       <p id="brStatus" style="text-align:center;color:#94a3b8;font-size:15px;margin:0 0 26px;"></p>
       <label style="font-size:12px;font-weight:800;color:#64748b;display:block;margin-bottom:6px;">SELECT BRANCH</label>
       <select id="brSel" onchange="onBranchSelect()" style="width:100%;padding:16px;border-radius:16px;border:2px solid #e2e8f0;font-size:17px;font-weight:700;background:#fff;color:#0f172a;margin-bottom:22px;box-sizing:border-box;">
-        <option value="delhi">Delhi</option>
-        <option value="mumbai">Mumbai</option>
+        <option value="delhi">Al Hail</option>
+        <option value="mumbai">Al Khuwair</option>
       </select>
       <button onclick="openBranchSales()" style="width:100%;text-align:left;background:#eff6ff;border:2px solid #3b82f6;color:#1d4ed8;padding:18px 20px;border-radius:18px;font-size:18px;font-weight:800;cursor:pointer;">📊 Check Branches Sale</button>
     </div>
@@ -7175,9 +7177,9 @@ body.role-user #spwBtn{display:none!important}
         '<div style="flex:1;min-width:0;background:#fff7ed;border-radius:12px;padding:8px 10px;"><div style="font-size:10px;font-weight:800;color:#64748b;">AVG BILL</div><div style="font-size:14px;font-weight:900;color:#b45309;overflow-wrap:anywhere;">' + (nAll ? (all / nAll).toFixed(cdec()) : (0).toFixed(cdec())) + '</div></div>' +
       '</div>' +
       '<div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:6px;">📊 BRANCH COMPARISON</div>' +
-      bar('Delhi', '#0f766e', tT, tz.length) + bar('Mumbai', '#b45309', tU, ug.length) +
+      bar('Al Hail', '#0f766e', tT, tz.length) + bar('Al Khuwair', '#b45309', tU, ug.length) +
       '<div style="font-size:11px;font-weight:800;color:#64748b;margin:12px 0 6px;">💳 PAYMENT METHODS</div>' +
-      stack('Delhi', tz) + topBox(tz) + stack('Mumbai', ug) + topBox(ug) +
+      stack('Al Hail', tz) + topBox(tz) + stack('Al Khuwair', ug) + topBox(ug) +
       '</div>';
   }
   window.renderBranchSales = function(){
@@ -7185,8 +7187,8 @@ body.role-user #spwBtn{display:none!important}
     var el = document.getElementById('bsRange'); if (el) el.textContent = (rg[0] && rg[1]) ? (rg[0] === rg[1] ? rg[0] : rg[0] + '  →  ' + rg[1]) : 'Select a date range';
     var tz = rowsFor(data.tz, rg), ug = rowsFor(data.ug, rg);
     summary(tz, ug);
-    tbl('bsTz', 'Delhi', '#0f766e', tz);
-    tbl('bsUg', 'Mumbai', '#b45309', ug);
+    tbl('bsTz', 'Al Hail', '#0f766e', tz);
+    tbl('bsUg', 'Al Khuwair', '#b45309', ug);
   };
   window.setBsFilter = function(f){
     filter = f;
@@ -7208,7 +7210,7 @@ body.role-user #spwBtn{display:none!important}
     closeM();
     var cur = localStorage.getItem('asb_branch') === 'mumbai' ? 'mumbai' : 'delhi';
     document.getElementById('brSel').value = cur;
-    document.getElementById('brStatus').textContent = 'Active: ' + (cur === 'mumbai' ? 'Mumbai' : 'Delhi');
+    document.getElementById('brStatus').textContent = 'Active: ' + (cur === 'mumbai' ? 'Al Khuwair' : 'Al Hail');
     document.getElementById('branchPage').style.display = 'block';
   };
   window.closeBranchPage = function(){ document.getElementById('branchPage').style.display = 'none'; };
@@ -7217,7 +7219,7 @@ body.role-user #spwBtn{display:none!important}
     var cur = localStorage.getItem('asb_branch') === 'mumbai' ? 'mumbai' : 'delhi';
     if (nv === cur) return;
     sel.value = cur;
-    appConfirm('Switch to ' + (nv === 'mumbai' ? 'Mumbai' : 'Delhi') + ' branch? The app will reload and use this branch\'s own stock and sales.', function(){
+    appConfirm('Switch to ' + (nv === 'mumbai' ? 'Al Khuwair' : 'Al Hail') + ' branch? The app will reload and use this branch\'s own stock and sales.', function(){
       localStorage.setItem('asb_branch', nv);
       if (window.parent !== window) toPost({ type: 'BRANCH_RELOAD' }); else location.reload();
     }, { title: 'Switch Branch', icon: '🌍', okText: 'Switch' });
@@ -10028,3 +10030,9 @@ body.pos-manage .pc-item{animation:pcShake .35s ease-in-out infinite;outline:2px
   }catch(e){}
 })();
 </script>
+
+<style id="round-logo-v25">
+html body .logo-circle,html body #main-logo-container,html body #logo-preview-box,html body .avatar,html body .avatar.has-logo,html body #uAvatar,html body .splash-logo,html body #kp-logo,html body #kp-logo img,html body #appLogoImg,html body .logo-box .logo-circle,html body .h .logo-circle{border-radius:50% !important;overflow:hidden !important;}
+html body .logo-circle img,html body #main-logo-container img,html body #logo-preview-box img,html body img#uAvatarLogo{border-radius:50% !important;object-fit:cover !important;width:100% !important;height:100% !important;}
+html body .logo-circle,html body #main-logo-container{background:transparent !important;box-shadow:0 2px 8px rgba(0,0,0,.18) !important;aspect-ratio:1/1;}
+</style>

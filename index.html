@@ -43,7 +43,7 @@
 })();
 </script>
 
-    <title>RecipeStockPos</title>
+    <title>ASH BAKES</title>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     
@@ -529,7 +529,7 @@
     <link rel="icon" type="image/png" href="favicon-64.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <style>
-    /* ===== Splash (KP HARDWARE) ===== */
+    /* ===== Splash (ASH BAKES) ===== */
     #splash{--sp-bg:#0E1116;--sp-text:#E9EAEE;--sp-accent:#FBBF24;--sp-surface:#1D2230;position:fixed;inset:0;z-index:2147483000;background:var(--sp-bg);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity .7s ease,transform .7s cubic-bezier(.4,0,.2,1),visibility .7s}
     #splash.hide{opacity:0;visibility:hidden;transform:scale(1.12)}
     #splash::before,#splash::after{content:'';position:absolute;width:380px;height:380px;border-radius:50%;pointer-events:none}
@@ -609,7 +609,7 @@ body { background: var(--bg); }
 </style>
 </head>
 <body>
-<div id="splash"><div class="splash-stage"><i class="splash-ring"></i><i class="splash-ring r2"></i><img class="splash-logo" src="icon-192.png" alt="KP Hardware" width="110" height="110"></div><div class="splash-name">KP HARDWARE</div><div class="splash-bar"><i></i></div></div>
+<div id="splash"><div class="splash-stage"><i class="splash-ring"></i><i class="splash-ring r2"></i><img class="splash-logo" src="icon-192.png" alt="ASH BAKES" width="110" height="110"></div><div class="splash-name">ASH BAKES</div><div class="splash-bar"><i></i></div></div>
 <script>
 (function () {
   var sp = document.getElementById('splash');
@@ -704,8 +704,8 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:' && location.pr
       '<div id="kp-card">' +
         '<div id="kp-pill"></div>' +
         '<div id="kp-hero">' +
-          '<div id="kp-logo"><img src="' + logoSrc + '" onerror="this.style.display=\'none\'" alt="KP"></div>' +
-          '<div id="kp-hero-text"><strong>KP Hardware</strong><span>Inventory &amp; POS System</span></div>' +
+          '<div id="kp-logo"><img src="' + logoSrc + '" onerror="this.style.display=\'none\'" alt="ASH BAKES"></div>' +
+          '<div id="kp-hero-text"><strong>ASH BAKES</strong><span>Inventory &amp; POS System</span></div>' +
           '<div id="kp-badge">FREE</div>' +
           '<button id="kp-close-btn">✕</button>' +
         '</div>' +
@@ -746,8 +746,8 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:' && location.pr
     <div class="app-header">
         <div class="user-profile">
             <div class="avatar" id="uAvatar">
-                <span id="uAvatarLetter">?</span>
-                <img id="uAvatarLogo" src="" style="display:none;" alt="Logo">
+                <span id="uAvatarLetter" style="display:none;">?</span>
+                <img id="uAvatarLogo" src="icon-192.png" style="display:block;" alt="ASH BAKES">
             </div>
             <div class="header-text">
                 <span id="roleLabel">VIEWER MODE</span>
@@ -1365,9 +1365,9 @@ const _origOpenSharePanel = typeof openSharePanel === 'function' ? openSharePane
     };
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
-    // ===== Branches: Delhi / Mumbai  ->  every branch lives under branchData/<branch>/ =====
+    // ===== Branches: Al Hail / Al Khuwair  ->  every branch lives under branchData/<branch>/ =====
     // Shared (not branch-scoped): accounts, branchData itself, .info
-    window.BRANCHES = { delhi: 'Delhi', mumbai: 'Mumbai' };
+    window.BRANCHES = { delhi: 'Al Hail', mumbai: 'Al Khuwair' };
     window.BRANCH = (function(){ try{ var b = localStorage.getItem('asb_branch'); return b === 'mumbai' ? 'mumbai' : 'delhi'; }catch(e){ return 'delhi'; } })();
     const _origRef = db.ref.bind(db); window._rootRef = _origRef;
     const _SHARED_PATH = /^(accounts|branchData|\.info)(\/|$)/;
@@ -2771,13 +2771,11 @@ function loadAppLogo() {
             if (val) {
                 applyLogoToAvatar(val);
             } else {
-                // Logo nahi hai to letter wapas dikhao
-                if (letterEl) letterEl.style.display = 'block';
+                applyLogoToAvatar('icon-192.png');
             }
         })
         .catch(() => {
-            // Error pe bhi letter restore karo
-            if (letterEl) letterEl.style.display = 'block';
+            applyLogoToAvatar('icon-192.png');
         });
 }
 
@@ -2828,6 +2826,7 @@ function removeCompanyName() {
 }
 
 function applyCompanyName(name) {
+    if (!name || /kp\s*hardware/i.test(name)) name = 'ASH BAKES';
     currentCompanyName = name || "";
     const el = document.getElementById('companyNameDisplay');
     if (!el) return;
@@ -2847,7 +2846,7 @@ function loadCompanyName() {
         .then((snap) => {
             applyCompanyName(snap.val() || "");
         })
-        .catch(() => {});
+        .catch(() => { applyCompanyName(''); });
 }
 
 // Customer profiles (stored under "branches": {name, phone})
@@ -6582,7 +6581,7 @@ async function exportBackupJSON() {
     btn.disabled = true;
     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
     try {
-        const brName = window.BRANCH === 'mumbai' ? 'Mumbai' : 'Delhi';
+        const brName = window.BRANCH === 'mumbai' ? 'Al Khuwair' : 'Al Hail';
         const backup = { _exportedAt: new Date().toISOString(), _version: 2, _type: kind, _branch: window.BRANCH };
         const stocksSnap = await db.ref('stocks').once('value');
         const stocks = stocksSnap.val() || {};
@@ -6684,7 +6683,7 @@ async function confirmImport() {
             _resetImpBtn(); return;
         }
         if (_kind === 'sales' && backup._branch && backup._branch !== window.BRANCH) {
-            Swal.fire({ icon: 'error', title: 'Wrong branch', text: 'This Sales Data file belongs to the ' + (backup._branch === 'mumbai' ? 'Mumbai' : 'Delhi') + ' branch. Switch to that branch to import it.', customClass: { popup: 'cyan-border-popup' } });
+            Swal.fire({ icon: 'error', title: 'Wrong branch', text: 'This Sales Data file belongs to the ' + (backup._branch === 'mumbai' ? 'Al Khuwair' : 'Al Hail') + ' branch. Switch to that branch to import it.', customClass: { popup: 'cyan-border-popup' } });
             _resetImpBtn(); return;
         }
         const _allSections = [
@@ -9282,4 +9281,10 @@ body:not(.mode-pos):not(.mode-rec) .container{position:absolute !important;top:v
 body:not(.mode-pos):not(.mode-rec) #headerSpacer{display:none !important;}
 html body.mode-rec{overflow:hidden !important;}
 html body.mode-rec::after{display:none !important;}
+</style>
+
+<style id="round-logo-v25">
+html body .logo-circle,html body #main-logo-container,html body #logo-preview-box,html body .avatar,html body .avatar.has-logo,html body #uAvatar,html body .splash-logo,html body #kp-logo,html body #kp-logo img,html body #appLogoImg,html body .logo-box .logo-circle,html body .h .logo-circle{border-radius:50% !important;overflow:hidden !important;}
+html body .logo-circle img,html body #main-logo-container img,html body #logo-preview-box img,html body img#uAvatarLogo{border-radius:50% !important;object-fit:cover !important;width:100% !important;height:100% !important;}
+html body .logo-circle,html body #main-logo-container{background:transparent !important;box-shadow:0 2px 8px rgba(0,0,0,.18) !important;aspect-ratio:1/1;}
 </style>

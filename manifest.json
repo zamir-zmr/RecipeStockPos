@@ -1,6 +1,6 @@
 {
-  "name": "RecipeStockPos",
-  "short_name": "RecipeStockPos",
+  "name": "ASH BAKES",
+  "short_name": "ASH BAKES",
   "description": "Inventory, POS and Recipe costing for Delhi and Mumbai branches",
   "id": "./",
   "start_url": "./?source=pwa&v=1",
