@@ -8806,7 +8806,7 @@ html body .stock-card:not(.list-mode) > .card-body{flex:1 1 auto !important;heig
         var g=document.getElementById('rsGrid'); if(!g) return;
         var vb=document.getElementById('rsViewBtn'), mode=viewMode();
         if(vb) vb.innerHTML=mode==='grid'?'☰ LIST VIEW':'▦ GRID VIEW';
-        var keys=Object.keys(fin).filter(function(k){ return fin[k]&&fin[k].name&&(parseFloat(fin[k].qty)||0)>0; })
+        var keys=Object.keys(fin)            .filter(function(k){ return fin[k]&&fin[k].name&&(parseFloat(fin[k].qty)||0)>0&&(!logsLoaded||Object.keys(logs).some(function(x){ var o=logs[x]; return o&&_n(o.recipe)===_n(fin[k].name)&&(Number(o.batches)||0)>0; })); })
             .sort(function(a,b){ return String(dispName(fin[a])).localeCompare(String(dispName(fin[b]))); });
         g.style.cssText='flex:1;overflow:auto;padding:10px 12px 20px;'+(mode==='grid'?'display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:9px;align-content:start':'display:block');
         if(!keys.length){ g.style.display='block'; g.innerHTML='<div style="text-align:center;padding:60px 10px;color:#94a3b8;font-weight:700">No ready stock available.</div>'; return; }
@@ -8877,6 +8877,65 @@ html body .stock-card:not(.list-mode) > .card-body{flex:1 1 auto !important;heig
         Array.prototype.forEach.call(box.querySelectorAll('.rsEdit'),function(b){ b.onclick=function(){ openEdit(b.getAttribute('data-k'),false); }; });
         Array.prototype.forEach.call(box.querySelectorAll('.rsDel'),function(b){ b.onclick=function(){ openEdit(b.getAttribute('data-k'),true); }; });
     }
+    var logsLoaded=false;
+    function parseTs(date,time){
+        var p=String(date||'').split('-'), m=String(time||'').match(/(\d+):(\d+)(?::(\d+))?\s*([AaPp])?/), h=23,mi=59,sc=59;
+        if(m){ h=+m[1]; mi=+m[2]; sc=+(m[3]||0); if(m[4]){ var pm=/p/i.test(m[4]); if(pm&&h<12) h+=12; if(!pm&&h===12) h=0; } }
+        return new Date(+p[0],(+p[1]||1)-1,+p[2]||1,h,mi,sc).getTime();
+    }
+    function bqOfLine(it){
+        var b=Math.floor(Number(it&&it.bq));
+        if(!(b>0)){ try{ var rp=window._getRP()||{}, nm=_n(it&&it.name); Object.keys(rp).forEach(function(k){ if(rp[k]&&_n(rp[k].name)===nm) b=Math.floor(Number(rp[k].bundleQty)); }); }catch(e){} }
+        return b>0?b:1;
+    }
+    /* bill <-> batch traceability (FIFO per recipe, same rule as the P&L report) */
+    function linkOf(l,k){
+        var sales=[], tomb=[], res={sold:0,bills:[]};
+        try{ sales=JSON.parse(localStorage.getItem('asb_sales_logs'))||[]; }catch(e){}
+        try{ tomb=JSON.parse(localStorage.getItem('asb_deleted_bills')||'[]')||[]; }catch(e){}
+        var pw=null; try{ pw=document.getElementById('posFrame').contentWindow; }catch(e){}
+        var rn=_n(l.recipe);
+        var bl=Object.keys(logs).map(function(x){ var o=logs[x]; return o&&_n(o.recipe)===rn&&(Number(o.output)||0)>0?{k:x,time:Number(o.time)||0,qty:Number(o.output)||0,sold:0,al:{}}:null; }).filter(Boolean).sort(function(a,b){ return a.time-b.time; });
+        var ev=[];
+        sales.forEach(function(sl){
+            if(!sl||sl.deleted||sl.isDeleted||sl.cancelled) return;
+            try{ if(pw&&pw._billTombKey&&tomb.indexOf(pw._billTombKey(sl))!==-1) return; }catch(e){}
+            var ts=parseTs(sl.date,sl.time);
+            (sl.items||[]).forEach(function(it){
+                if(_n(it.name)!==rn) return;
+                var q=parseFloat(it.qty)||0; if(q<=0) return;
+                ev.push({ts:ts,pcs:q*bqOfLine(it),bill:sl});
+            });
+        });
+        ev.sort(function(a,b){ return a.ts-b.ts; });
+        ev.forEach(function(e){
+            var left=e.pcs;
+            for(var i=0;i<bl.length&&left>0.0005;i++){
+                var b=bl[i]; if(b.time>e.ts) break;
+                var cap=b.qty-b.sold; if(cap<=0.0005) continue;
+                var take=Math.min(cap,left); b.sold+=take; left-=take;
+                var id=String(e.bill.billNo)+'|'+e.bill.date+'|'+e.bill.time;
+                (b.al[id]=b.al[id]||{billNo:e.bill.billNo,date:e.bill.date,time:e.bill.time,pcs:0}).pcs+=take;
+            }
+        });
+        var me=bl.find(function(b){ return b.k===k; });
+        if(me){ res.sold=r3(me.sold); res.bills=Object.keys(me.al).map(function(x){ return me.al[x]; }).sort(function(a,b){ return parseTs(a.date,a.time)-parseTs(b.date,b.time); }); }
+        return res;
+    }
+    function minBatches(l,lk){ var B=Number(l.batches)||0, o=Number(l.output)||0; return (B>0&&o>0)?lk.sold/(o/B):0; }
+    function showBlocked(l,lk){
+        var m=document.createElement('div'); m.id='rsEditM';
+        m.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:100010;display:flex;align-items:center;justify-content:center;padding:14px';
+        m.innerHTML='<div style="background:var(--panel,#fff);color:var(--text-main,#1e293b);border-radius:18px;max-width:480px;width:100%;max-height:88vh;display:flex;flex-direction:column;overflow:hidden">'+
+          '<div style="padding:13px 16px;background:#ef4444;color:#fff;font-weight:800">Cannot delete batch: '+esc(l.recipe)+'</div>'+
+          '<div style="padding:12px 16px 4px;font-size:12px;font-weight:700">'+lk.bills.length+' bill(s) are linked to this batch ('+lk.sold+' '+esc(l.outputUnit||'pcs')+' sold). Delete these bills first, then delete the batch.</div>'+
+          '<div style="padding:6px 16px 12px;overflow:auto;font-size:12px">'+
+          '<div style="display:flex;gap:8px;font-weight:800;color:#64748b;padding:4px 0;border-bottom:1px solid var(--border,#e2e8f0)"><span style="flex:1">BILL NO.</span><span style="flex:1.2">DATE</span><span style="flex:1">TIME</span><span style="width:54px;text-align:right">PCS</span></div>'+
+          lk.bills.map(function(b){ return '<div style="display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--border,#f1f5f9)"><b style="flex:1">#'+esc(b.billNo)+'</b><span style="flex:1.2">'+esc(b.date)+'</span><span style="flex:1">'+esc(b.time)+'</span><b style="width:54px;text-align:right">'+r3(b.pcs)+'</b></div>'; }).join('')+
+          '</div><div style="padding:12px 16px;border-top:1px solid var(--border,#e2e8f0)"><button id="rsEc" style="width:100%;padding:12px;border:none;background:#0d9488;color:#fff;border-radius:12px;font-weight:800;cursor:pointer">OK</button></div></div>';
+        document.body.appendChild(m);
+        document.getElementById('rsEc').onclick=closeEdit;
+    }
     function closeEdit(){ var m=document.getElementById('rsEditM'); if(m) m.remove(); sess=null; }
     function plan(l,nb){
         var B=Number(l.batches)||0, ratio=B>0?(B-nb)/B:0;   // >0 : restore, <0 : extra deduction
@@ -8885,6 +8944,7 @@ html body .stock-card:not(.list-mode) > .card-body{flex:1 1 auto !important;heig
     function openEdit(k,del){
         var l=logs[k]; if(!l) return;
         if((Date.now()-l.time)>=WIN){ renderBatches(); return; }
+        if(del){ var lk0=linkOf(l,k); if(lk0.bills.length){ showBlocked(l,lk0); return; } }
         sess={k:k,start:Date.now()};           // window is checked against this start time -> work started inside 48h can be completed
         var B=Number(l.batches)||0;
         var m=document.createElement('div'); m.id='rsEditM';
@@ -8902,6 +8962,8 @@ html body .stock-card:not(.list-mode) > .card-body{flex:1 1 auto !important;heig
                 if(inp.value.trim()===''||isNaN(nb)){ box.innerHTML='<div style="color:#ef4444;font-weight:700">Enter batch quantity.</div>'; saveBtn.disabled=true; saveBtn.style.opacity='.5'; return false; }
                 if(nb<=0){ box.innerHTML='<div style="color:#ef4444;font-weight:700">Batch quantity must be greater than 0. Use DELETE to remove a batch.</div>'; saveBtn.disabled=true; saveBtn.style.opacity='.5'; return false; }
                 if(nb===B){ box.innerHTML='<div style="color:#94a3b8">No change.</div>'; saveBtn.disabled=true; saveBtn.style.opacity='.5'; return false; }
+                var lk1=linkOf(l,k), mn1=minBatches(l,lk1);
+                if(nb<mn1-0.0005){ box.innerHTML='<div style="color:#ef4444;font-weight:700">'+lk1.sold+' '+esc(l.outputUnit||'pcs')+' already sold from this batch. Minimum allowed: '+r3(Math.ceil(mn1*1000)/1000)+' batch.</div>'; saveBtn.disabled=true; saveBtn.style.opacity='.5'; return false; }
             }
             saveBtn.disabled=false; saveBtn.style.opacity='1';
             var p=plan(l,nb), cur=0, fkk=Object.keys(fin).find(function(x){ return fin[x]&&_n(fin[x].name)===_n(l.recipe); }); if(fkk) cur=parseFloat(fin[fkk].qty)||0;
@@ -8928,6 +8990,9 @@ html body .stock-card:not(.list-mode) > .card-body{flex:1 1 auto !important;heig
         if(!del && !(nb>0)) throw new Error('Batch quantity must be greater than 0');
         if(!del && nb===B) throw new Error('No change');
         if(!((L.time||0)+WIN>ss.start)) throw new Error('48-hour edit window is over');
+        var lkA=linkOf(L,k);
+        if(del && lkA.bills.length) throw new Error('Delete the linked bills first');
+        if(!del && nb<minBatches(L,lkA)-0.0005) throw new Error('Cannot reduce below quantity already sold');
         var p=plan(L,del?0:nb);
         var st=(await db.ref('stocks').once('value')).val()||{}, byName={};
         Object.keys(st).forEach(function(id){ var x=st[id]; if(x&&x.name&&!byName[_n(x.name)]) byName[_n(x.name)]=id; });
@@ -8998,7 +9063,7 @@ html body .stock-card:not(.list-mode) > .card-body{flex:1 1 auto !important;heig
         return ovEl;
     }
     db.ref('recipe/production_log').on('value',function(sn){
-        logs=sn.val()||{};
+        logs=sn.val()||{}; logsLoaded=true;
         if(isMgr()) Object.keys(logs).forEach(function(k){   // old 0-batch placeholders are removed for good
             var l=logs[k]; if(l && (Number(l.batches)||0)<=0 && !purged[k]){ purged[k]=1; db.ref('recipe/production_log/'+k).remove(); }
         });
@@ -9196,7 +9261,8 @@ html body:not(.mode-pos):not(.mode-rec) #kpTopBar{position:sticky;top:0;z-index:
       if(window.posRole!=='manager' || !(window._recLoaded&&window._recLoaded()) || rp===null || fin===null || logs===null) return;
       var nm=names(), rm=[];
       Object.keys(rp).forEach(function(k){ var p=rp[k]; if(p && (p.by==='Recipe'||String(k).indexOf('rcp_')===0) && !nm[_n(p.name)]) rm.push('recipe_products/'+k); });
-      Object.keys(fin).forEach(function(k){ var f=fin[k]; if(f && !nm[_n(f.name)]) rm.push('finished_goods/'+k); });
+      var act={}; Object.keys(logs).forEach(function(k){ var l=logs[k]; if(l && (Number(l.batches)||0)>0) act[_n(l.recipe)]=1; });
+      Object.keys(fin).forEach(function(k){ var f=fin[k]; if(f && (!nm[_n(f.name)] || (!act[_n(f.name)] && Date.now()-(Number(f.updated)||0)>15000))) rm.push('finished_goods/'+k); });
       Object.keys(logs).forEach(function(k){ var l=logs[k]; if(l && !nm[_n(l.recipe)]) rm.push('recipe/production_log/'+k); });
       for(var i=0;i<rm.length;i++){ try{ await db.ref(rm[i]).remove(); }catch(e){} }
     } finally { busy=false; }
