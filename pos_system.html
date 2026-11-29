@@ -1099,6 +1099,8 @@ body { width: 100%; }
 #plPage .pl-note{font-size:10.5px;color:#64748b;font-weight:700;margin-top:8px}
 
 #plPage .pl-card{margin:0}
+#plPage .pl-cards{grid-template-columns:repeat(2,1fr)}
+#plPage table{min-width:860px}
 #plPage .pl-chip{border-radius:18px;padding:9px 16px;border:1.5px solid #e6e9f0;background:#f8fafc;color:#334155;font-weight:700;font-size:12px;white-space:nowrap}
 #plPage .pl-chip.active{background:linear-gradient(120deg,#0f766e,#0d9488);border-color:#0d9488;color:#fff;box-shadow:0 8px 18px rgba(13,148,136,.28)}
 #plPage .pl-banner{border-radius:14px;padding:16px;text-align:center;color:#fff}
@@ -1136,7 +1138,7 @@ body { width: 100%; }
         </div>
         <div class="pl-box">
             <div class="pl-lbl">Batch &rarr; Sales Details (per item / batch)</div>
-            <div class="pl-wrap"><table><thead><tr><th>Item / Batch</th><th>Batch Qty</th><th>Sold</th><th>Remaining</th><th>Raw Material Cost</th><th>Sales</th><th>Profit / Loss</th></tr></thead><tbody id="plRows"></tbody></table></div>
+            <div class="pl-wrap"><table><thead><tr><th>Item / Batch</th><th>Batch Qty</th><th>Sold</th><th>Remaining</th><th>Batch Cost</th><th>Cost of Sold</th><th>Stock Value</th><th>Sales</th><th>Profit / Loss</th></tr></thead><tbody id="plRows"></tbody></table></div>
             <div class="pl-note" id="plNote"></div>
         </div>
     </div>
@@ -1203,32 +1205,36 @@ body { width: 100%; }
   }
   function inR(d,r){ return !r.from || (d>=r.from && d<=r.to); }
   function aggregate(r,data){
-    var items={}, tc=0, tr=0;
+    var items={}, tc=0, tr=0, inv=0;
     data.batches.forEach(function(b){
+      var upTo=0; b.allocs.forEach(function(a){ if(!r.to || a.date<=r.to) upTo+=a.qty; });
+      var rem=Math.max(0,b.qty-upTo), unit=b.qty>0?b.cost/b.qty:0;
+      if(!r.to || b.date<=r.to) inv+=unit*rem;          // bina bika stock = asset (period end tak)
       var inB=inR(b.date,r), al=b.allocs.filter(function(a){ return inR(a.date,r); });
       if(!inB && !al.length) return;
       var soldIn=0, rev=0; al.forEach(function(a){ soldIn+=a.qty; rev+=a.rev; });
-      var upTo=0; b.allocs.forEach(function(a){ if(!r.to || a.date<=r.to) upTo+=a.qty; });
-      var cost=inB?b.cost:0, rem=Math.max(0,b.qty-upTo);
-      var row={b:b,soldIn:soldIn,rem:rem,cost:cost,rev:rev,pl:rev-cost,unsoldCost:b.qty>0?b.cost*rem/b.qty:0,inB:inB};
-      (items[b.item]=items[b.item]||{name:b.name,rows:[],qty:0,sold:0,rem:0,cost:0,rev:0}).rows.push(row);
-      var it=items[b.item]; it.qty+=inB?b.qty:0; it.sold+=soldIn; it.rem+=rem; it.cost+=cost; it.rev+=rev;
-      tc+=cost; tr+=rev;
+      var cogs=unit*soldIn;                              // sirf bike hue maal ki lagat
+      var row={b:b,soldIn:soldIn,rem:rem,batchCost:inB?b.cost:0,cogs:cogs,rev:rev,pl:rev-cogs,stockVal:unit*rem,inB:inB};
+      (items[b.item]=items[b.item]||{name:b.name,rows:[],qty:0,sold:0,rem:0,bcost:0,cogs:0,rev:0,sv:0}).rows.push(row);
+      var it=items[b.item]; it.qty+=inB?b.qty:0; it.sold+=soldIn; it.rem+=rem; it.bcost+=row.batchCost; it.cogs+=cogs; it.rev+=rev; it.sv+=row.stockVal;
+      tc+=cogs; tr+=rev;
     });
     var other=0; data.untracked.forEach(function(u){ if(inR(u.date,r)) other+=u.rev; });
-    return {items:items,cost:tc,rev:tr,net:tr-tc,other:other};
+    return {items:items,cost:tc,rev:tr,net:tr-tc,inv:inv,other:other};
   }
   function cards(el,a,mini){
     var cls=a.net>=0?'profit':'loss';
-    el.innerHTML='<div class="pl-sc"><small>Total Raw Material Cost</small><b>'+cc()+' '+money(a.cost)+'</b></div>'+
+    el.innerHTML='<div class="pl-sc"><small>Cost of Goods Sold</small><b>'+cc()+' '+money(a.cost)+'</b></div>'+
       '<div class="pl-sc"><small>Total Sales</small><b>'+cc()+' '+money(a.rev)+'</b></div>'+
-      '<div class="pl-sc '+cls+'"><small>'+(a.net>=0?'Net Profit':'Net Loss')+'</small><b>'+(a.net>=0?'+':'−')+' '+cc()+' '+money(Math.abs(a.net))+'</b></div>';
+      '<div class="pl-sc '+cls+'"><small>'+(a.net>=0?'Net Profit':'Net Loss')+'</small><b>'+(a.net>=0?'+':'−')+' '+cc()+' '+money(Math.abs(a.net))+'</b></div>'+
+      '<div class="pl-sc" style="background:#eff6ff;border-color:#3b82f6"><small style="color:#1d4ed8">Inventory Value (Asset)</small><b style="color:#1d4ed8">'+cc()+' '+money(a.inv)+'</b></div>';
   }
   function banner(a,lbl){
     var el=$('plBanner'); if(!el) return; var p=a.net>=0;
     el.className='pl-banner '+(p?'profit':'loss');
     el.innerHTML='<small>'+esc(lbl)+'</small><div class="pl-big">'+(p?'NET PROFIT':'NET LOSS')+'</div><div class="pl-amt">'+(p?'+':'−')+' '+cc()+' '+money(Math.abs(a.net))+'</div>'+
-      '<div class="pl-eq">Sales '+money(a.rev)+' − Raw Material Cost '+money(a.cost)+'</div>';
+      '<div class="pl-eq">Sales '+money(a.rev)+' − Cost of Sold Items '+money(a.cost)+'</div>'+
+      '<div class="pl-eq">Unsold stock '+money(a.inv)+' = asset (not a loss)</div>';
   }
   function plc(v){ return '<span class="'+(v>=0?'pp':'pn')+'">'+(v>=0?'+':'−')+' '+money(Math.abs(v))+'</span>'; }
   function render(){
@@ -1237,18 +1243,18 @@ body { width: 100%; }
         banner(a,r.lbl); cards($('plCards'),a); cards($('plAll'),all);
     var h='', keys=Object.keys(a.items).sort(function(x,y){ return a.items[x].name.localeCompare(a.items[y].name); });
     keys.forEach(function(k){
-      var it=a.items[k], ipl=it.rev-it.cost;
-      h+='<tr class="pl-item"><td>'+esc(it.name)+'</td><td>'+qf(it.qty)+'</td><td>'+qf(it.sold)+'</td><td>'+qf(it.rem)+'</td><td>'+money(it.cost)+'</td><td>'+money(it.rev)+'</td><td>'+plc(ipl)+'</td></tr>';
+      var it=a.items[k], ipl=it.rev-it.cogs;
+      h+='<tr class="pl-item"><td>'+esc(it.name)+'</td><td>'+qf(it.qty)+'</td><td>'+qf(it.sold)+'</td><td>'+qf(it.rem)+'</td><td>'+money(it.bcost)+'</td><td>'+money(it.cogs)+'</td><td>'+money(it.sv)+'</td><td>'+money(it.rev)+'</td><td>'+plc(ipl)+'</td></tr>';
       it.rows.sort(function(x,y){ return x.b.time-y.b.time; }).forEach(function(w){
         var b=w.b;
         h+='<tr class="pl-b"><td>'+esc(b.date)+' · Batch<span class="pl-sub">'+(w.inB?'produced this period':'produced earlier')+'</span></td>'+
           '<td>'+qf(b.qty)+' '+esc(b.unit)+'</td><td>'+qf(w.soldIn)+'</td><td>'+qf(w.rem)+'</td>'+
-          '<td>'+money(w.cost)+(w.rem>0&&b.cost>0?'<span class="pl-sub">unsold '+money(w.unsoldCost)+'</span>':'')+'</td>'+
+          '<td>'+money(w.batchCost)+'</td><td>'+money(w.cogs)+'</td><td>'+money(w.stockVal)+'</td>'+
           '<td>'+money(w.rev)+'</td><td>'+plc(w.pl)+'</td></tr>';
       });
     });
-    $('plRows').innerHTML=h||'<tr><td colspan="7" class="pl-empty">No batch or sales data for this period</td></tr>';
-    $('plNote').textContent=(a.other>0?'Other sales without a batch (not in totals): '+cc()+' '+money(a.other)+'. ':'')+'Profit / Loss = Revenue − full batch cost (unsold stock stays as cost until sold).';
+    $('plRows').innerHTML=h||'<tr><td colspan="9" class="pl-empty">No batch or sales data for this period</td></tr>';
+    $('plNote').textContent=(a.other>0?'Other sales without a batch (not in totals): '+cc()+' '+money(a.other)+'. ':'')+'Profit / Loss = Sales − cost of sold items only. Unsold stock is valued at batch cost and shown as inventory (asset).';
     Array.prototype.forEach.call($('plQuick').querySelectorAll('.pl-chip'),function(c){ c.classList.toggle('active',F===c.getAttribute('data-f')); });
   }
   function sig(){ var raw=''; try{ raw=localStorage.getItem('asb_sales_logs')||''; }catch(e){} return raw.length+':'+raw.slice(-80)+'|'+JSON.stringify(LOGS).length+'|'+F+'|'+YEAR+'|'+(MAN?MAN.from+MAN.to:'')+'|'+dk(new Date()); }
