@@ -1192,6 +1192,11 @@ body { width: 100%; }
     if(m){ h=+m[1]; mi=+m[2]; s=+(m[3]||0); if(m[4]){ var pm=/p/i.test(m[4]); if(pm&&h<12) h+=12; if(!pm&&h===12) h=0; } }
     return new Date(+p[0],(+p[1]||1)-1,+p[2]||1,h,mi,s).getTime();
   }
+  window.__bqOf=function(i){
+    var b=Math.floor(Number(i&&i.bq));
+    if(!(b>0)){ try{ var nm=String(i&&i.name||'').trim().toLowerCase(), m=menu.find(function(x){ return String(x.name).trim().toLowerCase()===nm; }); b=Math.floor(Number(m&&m.bq)); }catch(e){ b=0; } }
+    return b>0?b:1;
+  };
   function compute(){
     var sales=[]; try{ sales=JSON.parse(localStorage.getItem('asb_sales_logs'))||[]; }catch(e){}
     var tomb=[]; try{ tomb=JSON.parse(localStorage.getItem('asb_deleted_bills')||'[]')||[]; }catch(e){}
@@ -1208,7 +1213,7 @@ body { width: 100%; }
       (s.items||[]).forEach(function(it){
         var q=parseFloat(it.qty)||0; if(q<=0) return;
         var gross=q*(parseFloat(it.price)||0), rev=bp.sub>0?gross/bp.sub*bp.afterDisc:gross;
-        ev.push({item:nn(it.name),ts:ts,date:s.date,qty:q*(Math.floor(Number(it.bq))||1),rev:rev});
+        ev.push({item:nn(it.name),ts:ts,date:s.date,qty:q*window.__bqOf(it),rev:rev});
       });
     });
     ev.sort(function(a,b){ return a.ts-b.ts; });
@@ -2901,7 +2906,7 @@ ${bdEditScript()}
         timeStr: timeStr,
         shiftText: shift,
         custPhone: custPhoneVal,
-        items: cart.map(i => ({ name: i.name, qty: i.qty, price: i.price, unit: unitForItem(i), bq: Math.floor(Number(i.bq)) || 1 })),
+        items: cart.map(i => ({ name: i.name, qty: i.qty, price: i.price, unit: unitForItem(i), bq: window.__bqOf(i) })),
         discAmt: discAmt,
         vatPerc: vatPercVal,
         vat: vt,
@@ -3646,7 +3651,7 @@ function updateCartUI(rebuildList = true) {
             inRange.forEach(s => {
                 (s.items || []).forEach((it, iIdx) => {
                     if (q && !it.name.toLowerCase().includes(q)) return;
-                    rows.push({ name: it.name, qty: ((Math.floor(Number(it.bq))||1)>1 ? (it.qty + ' (' + (it.qty*(Math.floor(Number(it.bq))||1)) + ' pcs)') : it.qty), date: s.date, time: s.time, billNo: s.billNo, itemIndex: iIdx });
+                    rows.push({ name: it.name, qty: (window.__bqOf(it)>1 ? (it.qty + ' (' + (it.qty*window.__bqOf(it)) + ' pcs)') : it.qty), date: s.date, time: s.time, billNo: s.billNo, itemIndex: iIdx });
                 });
             });
             rows.sort((a,b) => (b.date+b.time).localeCompare(a.date+a.time));
@@ -4934,7 +4939,7 @@ function reprintBill(billNo, dateKey) {
         timeStr: b.time,
         shiftText: currentShift,
         custPhone: custPhoneVal,
-        items: b.items.map(i => ({ name: i.name, qty: parseFloat(i.qty) || 0, price: parseFloat(i.price) || 0, unit: unitForItem(i) })),
+        items: b.items.map(i => ({ name: i.name, qty: parseFloat(i.qty) || 0, price: parseFloat(i.price) || 0, unit: unitForItem(i), bq: window.__bqOf(i) })),
         discAmt: dAmt,
         vatPerc: _rp.vatPerc,
         vat: vAmt,
