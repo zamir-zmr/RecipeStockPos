@@ -8944,7 +8944,18 @@ html body .stock-card:not(.list-mode) > .card-body{flex:1 1 auto !important;heig
                 cur.qty=r3(Math.max(0,(parseFloat(cur.qty)||0)-p.out)); cur.updated=Date.now(); return cur;
             });
         }
-        if(del){ await db.ref('recipe/production_log/'+k).remove(); return; }
+        if(del){
+            await db.ref('recipe/production_log/'+k).remove();
+            var _rn=_n(L.recipe);
+            var _left=Object.keys(logs).some(function(x){ return x!==k && logs[x] && _n(logs[x].recipe)===_rn && (Number(logs[x].batches)||0)>0; });
+            if(!_left){   // last batch of this item gone -> item leaves Ready Stock completely
+                var _fk0=_rn.replace(/[.#$\[\]\/]/g,'_');
+                var _ks={}; _ks[_fk0]=1;
+                Object.keys(fin||{}).forEach(function(x){ if(fin[x]&&_n(fin[x].name)===_rn) _ks[x]=1; });
+                for(var _kk in _ks){ try{ await db.ref('finished_goods/'+_kk).remove(); }catch(e){} }
+            }
+            return;
+        }
         var by=''; try{ by=currentUser; }catch(e){}
         var scale=nb/B;
         await db.ref('recipe/production_log/'+k).update({ batches:nb, output:r3((Number(L.output)||0)*scale), origBatches:Number(L.origBatches)||B,
@@ -9149,5 +9160,29 @@ body.mode-rec, body.mode-rec *{transition:none !important;animation:none !import
   function sch(){ if(t) return; t=requestAnimationFrame(function(){ t=0; chk(); }); }
   new MutationObserver(sch).observe(document.body,{subtree:true,attributes:true,attributeFilter:['style','class']});
   chk();
+})();
+</script>
+
+<style id="sticky-nav-v19">
+#gNav{position:fixed !important;top:0 !important;left:0 !important;right:0 !important;z-index:1200 !important;-webkit-transform:translateZ(0);transform:translateZ(0)}
+html body .app-header{position:fixed !important;top:50px !important}
+html,body{overscroll-behavior-y:none}
+</style>
+<script id="sticky-nav-v19-js">
+/* nav stays locked on top in POS / Inventory / Recipes; browser bar hidden via fullscreen on first touch */
+(function(){
+  function standalone(){ return window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone===true; }
+  function goFs(){
+    try{
+      if(standalone() || document.fullscreenElement || document.webkitFullscreenElement) return;
+      var el=document.documentElement, f=el.requestFullscreen||el.webkitRequestFullscreen;
+      if(f){ var r=f.call(el,{navigationUI:'hide'}); if(r&&r.catch) r.catch(function(){}); }
+    }catch(e){}
+  }
+  ['navPos','navInv','navRec'].forEach(function(id){ var b=document.getElementById(id); if(b) b.addEventListener('click',goFs,true); });
+  document.addEventListener('touchend',function(){ goFs(); },{once:true,passive:true});
+  function fix(){ if(typeof adjustHeaderSpacer==='function') try{ adjustHeaderSpacer(); }catch(e){} if(document.body.classList.contains('mode-rec') && typeof positionRecFrame==='function') try{ positionRecFrame(); }catch(e){} }
+  document.addEventListener('fullscreenchange',function(){ setTimeout(fix,150); });
+  window.addEventListener('resize',function(){ setTimeout(fix,100); });
 })();
 </script>
