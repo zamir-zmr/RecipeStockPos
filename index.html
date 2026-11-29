@@ -8755,7 +8755,9 @@ html body .stock-card:not(.list-mode) > .card-body{flex:1 1 auto !important;heig
                     });
                 }
                 var by=''; try{ by=currentUser; }catch(x){}
-                await db.ref('recipe/production_log').push({recipe:String(d.recipe||''),batches:batches,output:outQty,outputUnit:String(d.outUnit||''),time:Date.now(),by:by||'',branch:window.BRANCH,
+                var _stP={}; try{ _stP=window._getStocks()||{}; }catch(x){}
+                var batchCost=0; rows.forEach(function(r){ if(r.matched && r.id && r.need>0){ batchCost+=r.need*(parseFloat((_stP[r.id]||{}).price)||0); } });
+                await db.ref('recipe/production_log').push({recipe:String(d.recipe||''),batches:batches,output:outQty,outputUnit:String(d.outUnit||''),time:Date.now(),by:by||'',branch:window.BRANCH,cost:r3(batchCost),
                     items:rows.map(function(r){ return {id:r.id||'',name:r.name,matched:!!r.matched,qty:r.need,unit:r.unit||''}; })});
                 reply({type:'REC_PRODUCE_RESULT',reqId:d.reqId,ok:true,rows:rows});
             }catch(err){ reply({type:'REC_PRODUCE_RESULT',reqId:d.reqId,ok:false,error:String(err&&err.message||err)}); }
@@ -8947,6 +8949,7 @@ html body .stock-card:not(.list-mode) > .card-body{flex:1 1 auto !important;heig
         var scale=nb/B;
         await db.ref('recipe/production_log/'+k).update({ batches:nb, output:r3((Number(L.output)||0)*scale), origBatches:Number(L.origBatches)||B,
             items:(L.items||[]).map(function(i){ var c=Object.assign({},i); c.qty=r3((Number(i.qty)||0)*scale); return c; }),
+            cost:(L.cost!==undefined&&L.cost!==null)?r3((Number(L.cost)||0)*scale):null,
             modified:{time:Date.now(),by:by||'',from:B,to:nb} });
     }
     function setTab(t){
@@ -9003,6 +9006,42 @@ html body .stock-card:not(.list-mode) > .card-body{flex:1 1 auto !important;heig
         if(d.type==='READY_REQ') broadcast();
     });
     frames().forEach(function(f){ f.addEventListener('load',broadcast); });
+})();
+</script>
+<script id="pl-feed-v13">
+/* ===== P&L feed (v13): production batches + batch cost -> POS dashboard ===== */
+(function(){
+    var logs={}, lastSig='', t=0;
+    function _n(x){ return String(x==null?'':x).replace(/\s+/g,' ').trim().toLowerCase(); }
+    function r3(n){ return Math.round((Number(n)||0)*1000)/1000; }
+    function costOf(l){
+        if(l.cost!==undefined && l.cost!==null && isFinite(l.cost)) return Number(l.cost);
+        var st={}; try{ st=window._getStocks()||{}; }catch(e){}
+        var byName={}; Object.keys(st).forEach(function(id){ var x=st[id]; if(x&&x.name&&!byName[_n(x.name)]) byName[_n(x.name)]=x; });
+        var c=0; (l.items||[]).forEach(function(i){ var x=(i.id&&st[i.id])||byName[_n(i.name)]; if(x) c+=(Number(i.qty)||0)*(parseFloat(x.price)||0); });
+        return c;
+    }
+    function payload(){
+        var out=[]; Object.keys(logs).forEach(function(k){
+            var l=logs[k]; if(!l||!l.recipe) return;
+            out.push({key:k,recipe:String(l.recipe),time:Number(l.time)||0,batches:Number(l.batches)||0,output:Number(l.output)||0,unit:String(l.outputUnit||'pcs'),cost:r3(costOf(l))});
+        });
+        return out;
+    }
+    function push(force){
+        var f=document.getElementById('posFrame'); if(!f||!f.contentWindow) return;
+        var p=payload(), sig=JSON.stringify(p);
+        if(!force && sig===lastSig) return; lastSig=sig;
+        try{ f.contentWindow.postMessage({type:'PL_DATA',logs:p},'*'); }catch(e){}
+    }
+    function soon(){ clearTimeout(t); t=setTimeout(push,1200); }
+    db.ref('recipe/production_log').on('value',function(sn){ logs=sn.val()||{}; soon(); });
+    db.ref('stocks').on('value',function(){ soon(); });
+    window.addEventListener('message',function(e){
+        var f=document.getElementById('posFrame'); if(!f||e.source!==f.contentWindow) return;
+        if(e.data&&e.data.type==='PL_REQ') push(true);
+    });
+    var f0=document.getElementById('posFrame'); if(f0) f0.addEventListener('load',function(){ setTimeout(function(){ push(true); },400); });
 })();
 </script>
 <style id="gnav-css">

@@ -1044,6 +1044,189 @@ body { width: 100%; }
         <div class="dash-tile bg-logout" onclick="doLogout()"><span>⬅️</span>Logout</div>
         
         
+        <div id="plSection" style="flex-basis:100%;width:100%;padding:0 4px;box-sizing:border-box">
+<style id="pl-v13-css">
+#plSection .pl-card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 4px 16px rgba(15,23,42,.06);padding:14px;margin:4px 0 12px;color:#1e293b;text-align:left}
+#plSection .pl-title{font-size:15px;font-weight:900;letter-spacing:.4px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+#plSection .pl-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#plSection .pl-chip{border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:20px;padding:7px 13px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
+#plSection .pl-chip.on{background:#0d9488;border-color:#0d9488;color:#fff}
+#plSection .pl-lbl{font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin:4px 0 4px}
+#plSection .pl-range{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
+#plSection .pl-range input{border:1.5px solid #cbd5e1;border-radius:10px;padding:7px 8px;font-size:12px;font-family:inherit;color:#1e293b;background:#fff}
+#plSection .pl-range span{font-size:11px;font-weight:800;color:#64748b}
+#plSection .pl-per{font-size:12px;font-weight:800;color:#0d9488;margin:6px 0 8px}
+#plSection .pl-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+#plSection .pl-sc{border-radius:14px;padding:10px 8px;text-align:center;background:#f1f5f9;border:1.5px solid #e2e8f0}
+#plSection .pl-sc small{display:block;font-size:9.5px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
+#plSection .pl-sc b{display:block;font-size:15px;font-weight:900;word-break:break-word}
+#plSection .pl-sc.profit{background:#dcfce7;border-color:#16a34a}#plSection .pl-sc.profit b,#plSection .pl-sc.profit small{color:#15803d}
+#plSection .pl-sc.loss{background:#fee2e2;border-color:#dc2626}#plSection .pl-sc.loss b,#plSection .pl-sc.loss small{color:#b91c1c}
+#plSection .pl-all{background:#f8fafc;border:1px dashed #94a3b8;border-radius:14px;padding:8px;margin-bottom:10px}
+#plSection .pl-all .pl-cards{margin-bottom:0}
+#plSection .pl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#plSection table{border-collapse:collapse;width:100%;min-width:620px;font-size:12px}
+#plSection th{background:#f1f5f9;color:#475569;font-size:10px;font-weight:900;text-transform:uppercase;padding:8px 6px;text-align:right;white-space:nowrap}
+#plSection th:first-child,#plSection td:first-child{text-align:left}
+#plSection td{padding:7px 6px;border-bottom:1px solid #f1f5f9;text-align:right;white-space:nowrap}
+#plSection tr.pl-item td{background:#ecfeff;font-weight:900;color:#0f172a}
+#plSection tr.pl-b td:first-child{padding-left:16px;color:#475569;font-weight:700}
+#plSection .pp{color:#15803d;font-weight:900}#plSection .pn{color:#b91c1c;font-weight:900}
+#plSection .pl-sub{display:block;font-size:9.5px;color:#94a3b8;font-weight:700}
+#plSection .pl-empty{text-align:center;color:#94a3b8;font-weight:700;padding:22px 8px;font-size:12px}
+#plSection .pl-note{font-size:10.5px;color:#64748b;font-weight:700;margin-top:8px}
+</style>
+<div class="pl-card">
+  <div class="pl-title">💹 PROFIT &amp; LOSS ANALYSIS</div>
+  <div class="pl-lbl">Period</div>
+  <div class="pl-chips" id="plQuick">
+    <button type="button" class="pl-chip" data-f="today">Today</button>
+    <button type="button" class="pl-chip" data-f="yesterday">Yesterday</button>
+    <button type="button" class="pl-chip on" data-f="month">This Month</button>
+    <button type="button" class="pl-chip" data-f="lastmonth">Last Month</button>
+    <button type="button" class="pl-chip" data-f="all">All Time</button>
+  </div>
+  <div class="pl-lbl">Year</div>
+  <div class="pl-chips" id="plYears"></div>
+  <div class="pl-lbl">Custom Date Range</div>
+  <div class="pl-range"><span>From</span><input type="date" id="plFrom"><span>To</span><input type="date" id="plTo"><button type="button" class="pl-chip" id="plApply">APPLY</button></div>
+  <div class="pl-per" id="plPer"></div>
+  <div class="pl-cards" id="plCards"></div>
+  <div class="pl-lbl">Overall (All Time)</div>
+  <div class="pl-all"><div class="pl-cards" id="plAll"></div></div>
+  <div class="pl-lbl">Batch &rarr; Sales Details (per item / batch)</div>
+  <div class="pl-wrap"><table><thead><tr><th>Item / Batch</th><th>Batch Qty</th><th>Sold</th><th>Remaining</th><th>Batch Cost</th><th>Revenue</th><th>Profit / Loss</th></tr></thead><tbody id="plRows"></tbody></table></div>
+  <div class="pl-note" id="plNote"></div>
+</div>
+<script>
+(function(){
+  var LOGS=[], F='month', YEAR=null, MAN=null, lastSig='';
+  function $(id){ return document.getElementById(id); }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function nn(x){ return String(x==null?'':x).replace(/\s+/g,' ').trim().toLowerCase(); }
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function dk(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function tk(t){ return dk(new Date(t)); }
+  function cc(){ try{ return curCode(); }catch(e){ return 'OMR'; } }
+  function dc(){ try{ return cdec(); }catch(e){ return 3; } }
+  function money(v){ return (Math.round(v*1000)/1000).toFixed(dc()); }
+  function qf(v){ return String(Math.round(v*1000)/1000); }
+  function parseTs(date,time){
+    var p=String(date||'').split('-'), m=String(time||'').match(/(\d+):(\d+)(?::(\d+))?\s*([AaPp])?/), h=23,mi=59,s=59;
+    if(m){ h=+m[1]; mi=+m[2]; s=+(m[3]||0); if(m[4]){ var pm=/p/i.test(m[4]); if(pm&&h<12) h+=12; if(!pm&&h===12) h=0; } }
+    return new Date(+p[0],(+p[1]||1)-1,+p[2]||1,h,mi,s).getTime();
+  }
+  function compute(){
+    var sales=[]; try{ sales=JSON.parse(localStorage.getItem('asb_sales_logs'))||[]; }catch(e){}
+    var tomb=[]; try{ tomb=JSON.parse(localStorage.getItem('asb_deleted_bills')||'[]')||[]; }catch(e){}
+    var batches=LOGS.filter(function(l){ return l&&l.recipe&&l.output>0; }).map(function(l){
+      return {key:l.key,item:nn(l.recipe),name:l.recipe,time:l.time,date:tk(l.time),qty:l.output,unit:l.unit||'pcs',cost:Number(l.cost)||0,sold:0,allocs:[]};
+    }).sort(function(a,b){ return a.time-b.time; });
+    var byItem={}; batches.forEach(function(b){ (byItem[b.item]=byItem[b.item]||[]).push(b); });
+    var ev=[], saleYears={};
+    sales.forEach(function(s){
+      if(!s||s.deleted||s.isDeleted||s.cancelled) return;
+      try{ if(tomb.indexOf(_billTombKey(s))!==-1) return; }catch(e){}
+      var bp; try{ bp=billPartsFromRecord(s); }catch(e){ bp={sub:0,afterDisc:0}; }
+      var ts=parseTs(s.date,s.time); if(s.date) saleYears[String(s.date).slice(0,4)]=1;
+      (s.items||[]).forEach(function(it){
+        var q=parseFloat(it.qty)||0; if(q<=0) return;
+        var gross=q*(parseFloat(it.price)||0), rev=bp.sub>0?gross/bp.sub*bp.afterDisc:gross;
+        ev.push({item:nn(it.name),ts:ts,date:s.date,qty:q,rev:rev});
+      });
+    });
+    ev.sort(function(a,b){ return a.ts-b.ts; });
+    var untracked=[];
+    ev.forEach(function(e){
+      var left=e.qty, bl=byItem[e.item]||[];
+      for(var i=0;i<bl.length&&left>0.0005;i++){
+        var b=bl[i]; if(b.time>e.ts) break;
+        var cap=b.qty-b.sold; if(cap<=0.0005) continue;
+        var take=Math.min(cap,left); b.sold+=take; left-=take;
+        b.allocs.push({date:e.date,qty:take,rev:e.rev*take/e.qty});
+      }
+      if(left>0.0005) untracked.push({date:e.date,qty:left,rev:e.rev*left/e.qty});
+    });
+    return {batches:batches,untracked:untracked,saleYears:saleYears};
+  }
+  function range(){
+    var now=new Date(), y=now.getFullYear(), m=now.getMonth();
+    if(YEAR) return {from:YEAR+'-01-01',to:YEAR+'-12-31',lbl:'Year '+YEAR};
+    if(F==='today') return {from:dk(now),to:dk(now),lbl:'Today · '+dk(now)};
+    if(F==='yesterday'){ var d=new Date(y,m,now.getDate()-1); return {from:dk(d),to:dk(d),lbl:'Yesterday · '+dk(d)}; }
+    if(F==='month'){ var a=new Date(y,m,1), z=new Date(y,m+1,0); return {from:dk(a),to:dk(z),lbl:'This Month · '+dk(a)+' → '+dk(z)+' (cumulative)'}; }
+    if(F==='lastmonth'){ var a2=new Date(y,m-1,1), z2=new Date(y,m,0); return {from:dk(a2),to:dk(z2),lbl:'Last Month · '+dk(a2)+' → '+dk(z2)}; }
+    if(F==='manual'&&MAN) return {from:MAN.from,to:MAN.to,lbl:'Custom · '+MAN.from+' → '+MAN.to};
+    return {from:null,to:null,lbl:'All Time'};
+  }
+  function inR(d,r){ return !r.from || (d>=r.from && d<=r.to); }
+  function aggregate(r,data){
+    var items={}, tc=0, tr=0;
+    data.batches.forEach(function(b){
+      var inB=inR(b.date,r), al=b.allocs.filter(function(a){ return inR(a.date,r); });
+      if(!inB && !al.length) return;
+      var soldIn=0, rev=0; al.forEach(function(a){ soldIn+=a.qty; rev+=a.rev; });
+      var upTo=0; b.allocs.forEach(function(a){ if(!r.to || a.date<=r.to) upTo+=a.qty; });
+      var cost=inB?b.cost:0, rem=Math.max(0,b.qty-upTo);
+      var row={b:b,soldIn:soldIn,rem:rem,cost:cost,rev:rev,pl:rev-cost,unsoldCost:b.qty>0?b.cost*rem/b.qty:0,inB:inB};
+      (items[b.item]=items[b.item]||{name:b.name,rows:[],qty:0,sold:0,rem:0,cost:0,rev:0}).rows.push(row);
+      var it=items[b.item]; it.qty+=inB?b.qty:0; it.sold+=soldIn; it.rem+=rem; it.cost+=cost; it.rev+=rev;
+      tc+=cost; tr+=rev;
+    });
+    var other=0; data.untracked.forEach(function(u){ if(inR(u.date,r)) other+=u.rev; });
+    return {items:items,cost:tc,rev:tr,net:tr-tc,other:other};
+  }
+  function cards(el,a){
+    var cls=a.net>=0?'profit':'loss';
+    el.innerHTML='<div class="pl-sc"><small>Total Batch Cost</small><b>'+cc()+' '+money(a.cost)+'</b></div>'+
+      '<div class="pl-sc"><small>Total Sales Revenue</small><b>'+cc()+' '+money(a.rev)+'</b></div>'+
+      '<div class="pl-sc '+cls+'"><small>'+(a.net>=0?'Net Profit':'Net Loss')+'</small><b>'+(a.net>=0?'+':'−')+' '+cc()+' '+money(Math.abs(a.net))+'</b></div>';
+  }
+  function plc(v){ return '<span class="'+(v>=0?'pp':'pn')+'">'+(v>=0?'+':'−')+' '+money(Math.abs(v))+'</span>'; }
+  function render(){
+    if(!$('plRows')) return;
+    var data=compute(), r=range(), a=aggregate(r,data), all=aggregate({from:null,to:null},data);
+    $('plPer').textContent=r.lbl;
+    cards($('plCards'),a); cards($('plAll'),all);
+    var h='', keys=Object.keys(a.items).sort(function(x,y){ return a.items[x].name.localeCompare(a.items[y].name); });
+    keys.forEach(function(k){
+      var it=a.items[k], ipl=it.rev-it.cost;
+      h+='<tr class="pl-item"><td>'+esc(it.name)+'</td><td>'+qf(it.qty)+'</td><td>'+qf(it.sold)+'</td><td>'+qf(it.rem)+'</td><td>'+money(it.cost)+'</td><td>'+money(it.rev)+'</td><td>'+plc(ipl)+'</td></tr>';
+      it.rows.sort(function(x,y){ return x.b.time-y.b.time; }).forEach(function(w){
+        var b=w.b;
+        h+='<tr class="pl-b"><td>'+esc(b.date)+' · Batch<span class="pl-sub">'+(w.inB?'produced this period':'produced earlier')+'</span></td>'+
+          '<td>'+qf(b.qty)+' '+esc(b.unit)+'</td><td>'+qf(w.soldIn)+'</td><td>'+qf(w.rem)+'</td>'+
+          '<td>'+money(w.cost)+(w.rem>0&&b.cost>0?'<span class="pl-sub">unsold '+money(w.unsoldCost)+'</span>':'')+'</td>'+
+          '<td>'+money(w.rev)+'</td><td>'+plc(w.pl)+'</td></tr>';
+      });
+    });
+    $('plRows').innerHTML=h||'<tr><td colspan="7" class="pl-empty">No batch or sales data for this period</td></tr>';
+    $('plNote').textContent=(a.other>0?'Other sales without a batch (not in totals): '+cc()+' '+money(a.other)+'. ':'')+'Profit / Loss = Revenue − full batch cost (unsold stock stays as cost until sold).';
+    // years: sirf wahi jin me data hai
+    var ys={}; data.batches.forEach(function(b){ ys[b.date.slice(0,4)]=1; }); Object.keys(data.saleYears).forEach(function(y){ ys[y]=1; });
+    var yl=Object.keys(ys).sort();
+    $('plYears').innerHTML=yl.length?yl.map(function(y){ return '<button type="button" class="pl-chip'+(YEAR===y?' on':'')+'" data-y="'+y+'">'+y+'</button>'; }).join(''):'<span style="font-size:11px;color:#94a3b8;font-weight:700">No data yet</span>';
+    Array.prototype.forEach.call($('plQuick').querySelectorAll('.pl-chip'),function(c){ c.classList.toggle('on',!YEAR&&F===c.getAttribute('data-f')); });
+  }
+  function sig(){ var raw=''; try{ raw=localStorage.getItem('asb_sales_logs')||''; }catch(e){} return raw.length+':'+raw.slice(-80)+'|'+JSON.stringify(LOGS).length+'|'+F+'|'+YEAR+'|'+(MAN?MAN.from+MAN.to:'')+'|'+dk(new Date()); }
+  function tick(force){ var d=$('dashPage'); if(!d||d.style.display==='none') return; var s=sig(); if(!force&&s===lastSig) return; lastSig=s; try{ render(); }catch(e){ console.error('P&L',e); } }
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var q=t.closest('#plQuick .pl-chip'); if(q){ F=q.getAttribute('data-f'); YEAR=null; MAN=null; tick(true); return; }
+    var y=t.closest('#plYears .pl-chip'); if(y){ var v=y.getAttribute('data-y'); YEAR=(YEAR===v)?null:v; MAN=null; if(!YEAR) F='month'; tick(true); return; }
+    if(t.closest('#plApply')){ var f=$('plFrom').value, to=$('plTo').value; if(!f||!to){ alert('Select From and To dates'); return; } if(f>to){ var x=f; f=to; to=x; } MAN={from:f,to:to}; F='manual'; YEAR=null; tick(true); }
+  });
+  window.addEventListener('message',function(e){
+    if(window.parent!==window && e.source!==window.parent) return;
+    var d=e.data; if(!d||d.type!=='PL_DATA') return;
+    LOGS=Array.isArray(d.logs)?d.logs:[]; tick(true);
+  });
+  setInterval(function(){ tick(false); },2000);
+  try{ if(window.parent!==window) window.parent.postMessage({type:'PL_REQ'},'*'); }catch(e){}
+  window.plRefresh=function(){ tick(true); };
+})();
+</script>
+</div>
         <div id="dashDangerZone" style="background: #fff; padding: 15px; border-radius: 15px; margin: 10px 20px 80px 20px; border: 1px solid #fecaca; box-shadow: 0 -2px 10px rgba(0,0,0,0.05);">
     <b style="display:block; margin-bottom:10px; color: #dc2626">⚠️ DANGER ZONE (RESET):</b>
     
