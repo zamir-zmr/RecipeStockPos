@@ -1610,7 +1610,12 @@ img:not(.ash-sp-logo){border-radius:18px}
 #sp-logo-img{border-radius:50% !important}
 </style>
 <style>#catManagerList .draggable-item{min-height:46px;box-sizing:border-box}#catManagerList .draggable-item > div:last-child{flex-shrink:0;margin-left:8px}</style>
-<style id="no-anim">*,*::before,*::after{transition:none !important;animation:none !important;scroll-behavior:auto !important}</style></head>
+<style id="no-anim">*,*::before,*::after{transition:none !important;animation:none !important;scroll-behavior:auto !important}</style><style id="sticky-v20">
+html,body{height:100%;overscroll-behavior:none;}
+.app-header{position:sticky !important;top:0 !important;z-index:900 !important;}
+.app-header::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:400px;background:var(--header-gradient);pointer-events:none;}
+</style>
+</head>
 <body onload="initApp()">
 <script>
 (function () {
@@ -2102,8 +2107,8 @@ history.replaceState({ __base: true }, '', location.pathname);
 history.pushState({ __anchor: true }, '', location.pathname);
 
 // 1. Data load aur default values fix
-let priceList = JSON.parse(localStorage.getItem('ASH_PL')) || [];
-let recipes = JSON.parse(localStorage.getItem('ASH_R')) || [];
+let priceList = [];
+let recipes = [];
 
 // Stock ko objects ke roop mein rakha hai taaki price logic crash na ho
 /* v4: raw material list = Inventory (branchData/<branch>/stocks). Yahan koi alag stock manage nahi hota. */
@@ -2173,9 +2178,8 @@ function initApp() {
         // RECIPES SYNC: Madam recipe banayengi toh aapko turant dikhega
         db.ref('shared_recipes_list').on('value', (snapshot) => {
             const data = snapshot.val();
-            if (data) {
-                recipes = data;
-                localStorage.setItem('recipes_list', JSON.stringify(recipes));
+            {
+                recipes = Array.isArray(data) ? data : (data ? Object.keys(data).map(k => data[k]) : []);
                 renderRecipes();
                 console.log("Recipes updated from Cloud!");
             }
@@ -2194,9 +2198,8 @@ function initApp() {
         // PRICE LIST SYNC: Madam price list mein kuch add/change karengi toh aapko turant dikhega
         db.ref('shared_price_list').on('value', (snapshot) => {
             const data = snapshot.val();
-            if (data) {
-                priceList = data;
-                localStorage.setItem('ASH_PL', JSON.stringify(priceList));
+            {
+                priceList = Array.isArray(data) ? data : (data ? Object.keys(data).map(k => data[k]) : []);
                 renderPriceList();
                 console.log("Price List updated from Cloud!");
             }
