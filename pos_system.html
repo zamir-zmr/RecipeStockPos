@@ -1208,7 +1208,7 @@ body { width: 100%; }
       (s.items||[]).forEach(function(it){
         var q=parseFloat(it.qty)||0; if(q<=0) return;
         var gross=q*(parseFloat(it.price)||0), rev=bp.sub>0?gross/bp.sub*bp.afterDisc:gross;
-        ev.push({item:nn(it.name),ts:ts,date:s.date,qty:q,rev:rev});
+        ev.push({item:nn(it.name),ts:ts,date:s.date,qty:q*(Math.floor(Number(it.bq))||1),rev:rev});
       });
     });
     ev.sort(function(a,b){ return a.ts-b.ts; });
@@ -2901,7 +2901,7 @@ ${bdEditScript()}
         timeStr: timeStr,
         shiftText: shift,
         custPhone: custPhoneVal,
-        items: cart.map(i => ({ name: i.name, qty: i.qty, price: i.price, unit: unitForItem(i) })),
+        items: cart.map(i => ({ name: i.name, qty: i.qty, price: i.price, unit: unitForItem(i), bq: Math.floor(Number(i.bq)) || 1 })),
         discAmt: discAmt,
         vatPerc: vatPercVal,
         vat: vt,
@@ -3646,7 +3646,7 @@ function updateCartUI(rebuildList = true) {
             inRange.forEach(s => {
                 (s.items || []).forEach((it, iIdx) => {
                     if (q && !it.name.toLowerCase().includes(q)) return;
-                    rows.push({ name: it.name, qty: it.qty, date: s.date, time: s.time, billNo: s.billNo, itemIndex: iIdx });
+                    rows.push({ name: it.name, qty: ((Math.floor(Number(it.bq))||1)>1 ? (it.qty + ' (' + (it.qty*(Math.floor(Number(it.bq))||1)) + ' pcs)') : it.qty), date: s.date, time: s.time, billNo: s.billNo, itemIndex: iIdx });
                 });
             });
             rows.sort((a,b) => (b.date+b.time).localeCompare(a.date+a.time));
@@ -6425,6 +6425,7 @@ input[type="checkbox"] { accent-color: #0d9488; }
             m.price = parseFloat(s.price) || 0;
             m.cat = cname;
             m.unit = s.unit || m.unit || '';
+            m.bq = Math.floor(Number(s.bq)) || 1;
             if (inflight[id] && (Date.now() - inflight[id] < 3500) && Number(m.stock) !== qty) {
                 _held = true;   // sale/purchase delta abhi Firebase tak ja raha hai: purani (stale) quantity se overwrite na karo
             } else {
@@ -9937,7 +9938,8 @@ body.pos-manage .pc-item{animation:pcShake .35s ease-in-out infinite;outline:2px
   <div class="im-top"><div id="imPh" class="im-ph"></div><div id="imNm" class="im-nm"></div>
     <div class="im-chips"><div class="im-chip">Price<b id="imCurPr">-</b></div><div class="im-chip">In stock<b id="imCurQty">-</b></div></div></div>
   <div class="im-body">
-    <label>Price per piece / unit (<span class="imCur"></span>)</label><input id="imPrice" type="number" min="0" step="any" inputmode="decimal">
+    <label>Price per unit (<span class="imCur"></span>)</label><input id="imPrice" type="number" min="0" step="any" inputmode="decimal">
+    <label>Pieces per unit (1 sale = this many pieces)</label><input id="imBundle" type="number" min="1" step="1" inputmode="numeric" placeholder="1">
     <div id="imMap" class="im-map"></div>
     <div id="imErr" class="im-err"></div>
   </div>
@@ -9961,9 +9963,9 @@ body.pos-manage .pc-item{animation:pcShake .35s ease-in-out infinite;outline:2px
   };
   function closeIm(){ $('imOv').style.display='none'; cur=null; info=null; }
   function updMap(){
-    var p=parseFloat($('imPrice').value), m=$('imMap');
+    var p=parseFloat($('imPrice').value), b=Math.floor(Number($('imBundle').value))||1, m=$('imMap');
     if(isNaN(p)) { m.textContent=''; return; }
-    m.textContent = money(p)+' '+curCode()+' per 1 pc';
+    m.textContent = b>1 ? (money(p)+' '+curCode()+' = '+b+' pcs  ·  1 sale deducts '+b+' pcs from stock') : (money(p)+' '+curCode()+' per 1 pc');
   }
   window.openItemManage=function(i){
     cur=i; info=null;
@@ -9973,21 +9975,23 @@ body.pos-manage .pc-item{animation:pcShake .35s ease-in-out infinite;outline:2px
     $('imCurQty').textContent=(i.stock===null||i.stock===undefined)?'-':i.stock;
     Array.prototype.forEach.call(document.querySelectorAll('.imCur'),function(e){ e.textContent=curCode(); });
     $('imPrice').value=i.price;
-    $('imErr').textContent='';
+    $('imBundle').value=''; $('imErr').textContent='';
     var linked=!!(i.invId && window.parent!==window);
+    $('imBundle').disabled=!linked; $('imBundle').placeholder=linked?'1':'Not linked to Recipes';
     updMap();
     $('imOv').style.display='flex';
     if(linked){ try{ window.parent.postMessage({type:'ITEM_INFO',id:i.invId},'*'); }catch(e){} }
   };
-  $('imPrice').oninput=updMap;
+  $('imPrice').oninput=updMap; $('imBundle').oninput=updMap;
   $('imCancel').onclick=closeIm;
   $('imOv').addEventListener('click',function(e){ if(e.target===$('imOv')) closeIm(); });
   $('imSave').onclick=function(){
     if(!cur) return;
-    var p=parseFloat($('imPrice').value);
+    var p=parseFloat($('imPrice').value), bs=$('imBundle').value.trim(), b=bs===''?1:Math.floor(Number(bs));
     if(isNaN(p)||p<0){ $('imErr').textContent='Enter a valid price.'; return; }
+    if(!$('imBundle').disabled && (isNaN(b)||b<1)){ $('imErr').textContent='Pieces per unit must be 1 or more.'; return; }
     cur.price=p;
-    if(cur.invId && window.parent!==window){ try{ window.parent.postMessage({type:'ITEM_SET',id:cur.invId,price:p},'*'); }catch(e){} }
+    if(cur.invId && window.parent!==window){ try{ window.parent.postMessage({type:'ITEM_SET',id:cur.invId,price:p,bundleQty:b},'*'); }catch(e){} }
     try{ saveAll(); }catch(e){}
     try{ render(); }catch(e){}
     closeIm();
@@ -9997,6 +10001,7 @@ body.pos-manage .pc-item{animation:pcShake .35s ease-in-out infinite;outline:2px
     if(d.type==='ITEM_INFO_DATA' && cur && String(cur.invId)===String(d.id)){
       info=d;
       if(d.ok){
+        $('imBundle').value=d.bundleQty>1?d.bundleQty:'';
         $('imCurQty').textContent=d.pieces+' pcs';
         updMap();
       }
