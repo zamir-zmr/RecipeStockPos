@@ -5744,7 +5744,8 @@ function ashPickStock(idx) {
     var r = recipes[idx]; if (!r) return;
     if (window.parent === window) { showToast('Open Recipes from the RecipeStockPos app to produce batches', true); return; }
     var inp = document.getElementById('recipeMultiplyInput');
-    var batches = parseFloat(inp && inp.value); if (!(batches > 0)) batches = 1;
+    var batches = parseFloat(inp && inp.value);
+    if (!(batches > 0)) { showToast('Batch quantity must be greater than 0', true); return; }
     var items = itemsOf(r);
     if (!items.length) { showToast('This recipe has no ingredients', true); return; }
     var plan;
