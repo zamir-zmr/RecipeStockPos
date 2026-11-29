@@ -1031,6 +1031,7 @@ body { width: 100%; }
         })();
         </script>
         <div class="dash-tile bg-reports" onclick="showReports()"><span>📊</span>Reports</div>
+        <div class="dash-tile bg-reports" onclick="showPL()"><span>💹</span>Profit &amp; Loss</div>
         <div class="dash-tile bg-reports" onclick="showTopSelling()"><span>🏆</span>Top Selling</div>
         <div class="dash-tile bg-reports" onclick="showItemManage()"><span>📋</span>Manage</div>
         <div class="dash-tile bg-reports" onclick="showVisPage()"><span>🛠️</span>Item Manage</div>
@@ -1044,63 +1045,104 @@ body { width: 100%; }
         <div class="dash-tile bg-logout" onclick="doLogout()"><span>⬅️</span>Logout</div>
         
         
-        <div id="plSection" style="flex-basis:100%;width:100%;padding:0 4px;box-sizing:border-box">
-<style id="pl-v13-css">
-#plSection .pl-card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 4px 16px rgba(15,23,42,.06);padding:14px;margin:4px 0 12px;color:#1e293b;text-align:left}
-#plSection .pl-title{font-size:15px;font-weight:900;letter-spacing:.4px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
-#plSection .pl-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-#plSection .pl-chip{border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:20px;padding:7px 13px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
-#plSection .pl-chip.on{background:#0d9488;border-color:#0d9488;color:#fff}
-#plSection .pl-lbl{font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin:4px 0 4px}
-#plSection .pl-range{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
-#plSection .pl-range input{border:1.5px solid #cbd5e1;border-radius:10px;padding:7px 8px;font-size:12px;font-family:inherit;color:#1e293b;background:#fff}
-#plSection .pl-range span{font-size:11px;font-weight:800;color:#64748b}
-#plSection .pl-per{font-size:12px;font-weight:800;color:#0d9488;margin:6px 0 8px}
-#plSection .pl-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
-#plSection .pl-sc{border-radius:14px;padding:10px 8px;text-align:center;background:#f1f5f9;border:1.5px solid #e2e8f0}
-#plSection .pl-sc small{display:block;font-size:9.5px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
-#plSection .pl-sc b{display:block;font-size:15px;font-weight:900;word-break:break-word}
-#plSection .pl-sc.profit{background:#dcfce7;border-color:#16a34a}#plSection .pl-sc.profit b,#plSection .pl-sc.profit small{color:#15803d}
-#plSection .pl-sc.loss{background:#fee2e2;border-color:#dc2626}#plSection .pl-sc.loss b,#plSection .pl-sc.loss small{color:#b91c1c}
-#plSection .pl-all{background:#f8fafc;border:1px dashed #94a3b8;border-radius:14px;padding:8px;margin-bottom:10px}
-#plSection .pl-all .pl-cards{margin-bottom:0}
-#plSection .pl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-#plSection table{border-collapse:collapse;width:100%;min-width:620px;font-size:12px}
-#plSection th{background:#f1f5f9;color:#475569;font-size:10px;font-weight:900;text-transform:uppercase;padding:8px 6px;text-align:right;white-space:nowrap}
-#plSection th:first-child,#plSection td:first-child{text-align:left}
-#plSection td{padding:7px 6px;border-bottom:1px solid #f1f5f9;text-align:right;white-space:nowrap}
-#plSection tr.pl-item td{background:#ecfeff;font-weight:900;color:#0f172a}
-#plSection tr.pl-b td:first-child{padding-left:16px;color:#475569;font-weight:700}
-#plSection .pp{color:#15803d;font-weight:900}#plSection .pn{color:#b91c1c;font-weight:900}
-#plSection .pl-sub{display:block;font-size:9.5px;color:#94a3b8;font-weight:700}
-#plSection .pl-empty{text-align:center;color:#94a3b8;font-weight:700;padding:22px 8px;font-size:12px}
-#plSection .pl-note{font-size:10.5px;color:#64748b;font-weight:700;margin-top:8px}
-</style>
-<div class="pl-card">
-  <div class="pl-title">💹 PROFIT &amp; LOSS ANALYSIS</div>
-  <div class="pl-lbl">Period</div>
-  <div class="pl-chips" id="plQuick">
-    <button type="button" class="pl-chip" data-f="today">Today</button>
-    <button type="button" class="pl-chip" data-f="yesterday">Yesterday</button>
-    <button type="button" class="pl-chip on" data-f="month">This Month</button>
-    <button type="button" class="pl-chip" data-f="lastmonth">Last Month</button>
-    <button type="button" class="pl-chip" data-f="all">All Time</button>
-  </div>
-  <div class="pl-lbl">Year</div>
-  <div class="pl-chips" id="plYears"></div>
-  <div class="pl-lbl">Custom Date Range</div>
-  <div class="pl-range"><span>From</span><input type="date" id="plFrom"><span>To</span><input type="date" id="plTo"><button type="button" class="pl-chip" id="plApply">APPLY</button></div>
-  <div class="pl-per" id="plPer"></div>
-  <div class="pl-cards" id="plCards"></div>
-  <div class="pl-lbl">Overall (All Time)</div>
-  <div class="pl-all"><div class="pl-cards" id="plAll"></div></div>
-  <div class="pl-lbl">Batch &rarr; Sales Details (per item / batch)</div>
-  <div class="pl-wrap"><table><thead><tr><th>Item / Batch</th><th>Batch Qty</th><th>Sold</th><th>Remaining</th><th>Batch Cost</th><th>Revenue</th><th>Profit / Loss</th></tr></thead><tbody id="plRows"></tbody></table></div>
-  <div class="pl-note" id="plNote"></div>
+        <div id="dashDangerZone" style="background: #fff; padding: 15px; border-radius: 15px; margin: 10px 20px 80px 20px; border: 1px solid #fecaca; box-shadow: 0 -2px 10px rgba(0,0,0,0.05);">
+    <b style="display:block; margin-bottom:10px; color: #dc2626">⚠️ DANGER ZONE (RESET):</b>
+    
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+        <span style="font-size:14px; font-weight:bold;">Safety Lock:</span>
+        <button id="lockBtn" onclick="toggleResetLock()" style="background:#64748b; color:white; border:none; padding:10px 18px; border-radius:20px; font-size:12px; font-weight:bold;">LOCKED (OFF)</button>
+    </div>
+
+    <button id="realResetBtn" onclick="confirmFullReset()" disabled style="width:100%; background:#ef4444; color:white; border:none; padding:15px; border-radius:12px; font-weight:bold; opacity: 0.3; cursor: not-allowed; font-size: 14px;">
+        🗑️ RESET ALL SALES DATA
+    </button>
 </div>
+        
+        
+        
+        
+    </div>
+</div>
+
+
+
+<div id="plPage" class="full-page" style="background:#f8fafc;overflow:hidden;display:none;flex-direction:column;">
+<style id="pl-v14-css">
+#plPage .pl-card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 4px 16px rgba(15,23,42,.06);padding:14px;margin:4px 0 12px;color:#1e293b;text-align:left}
+#plPage .pl-title{font-size:15px;font-weight:900;letter-spacing:.4px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+#plPage .pl-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#plPage .pl-chip{border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:20px;padding:7px 13px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
+#plPage .pl-chip.on{background:#0d9488;border-color:#0d9488;color:#fff}
+#plPage .pl-lbl{font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin:4px 0 4px}
+#plPage .pl-range{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
+#plPage .pl-range input{border:1.5px solid #cbd5e1;border-radius:10px;padding:7px 8px;font-size:12px;font-family:inherit;color:#1e293b;background:#fff}
+#plPage .pl-range span{font-size:11px;font-weight:800;color:#64748b}
+#plPage .pl-per{font-size:12px;font-weight:800;color:#0d9488;margin:6px 0 8px}
+#plPage .pl-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+#plPage .pl-sc{border-radius:14px;padding:10px 8px;text-align:center;background:#f1f5f9;border:1.5px solid #e2e8f0}
+#plPage .pl-sc small{display:block;font-size:9.5px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
+#plPage .pl-sc b{display:block;font-size:15px;font-weight:900;word-break:break-word}
+#plPage .pl-sc.profit{background:#dcfce7;border-color:#16a34a}#plPage .pl-sc.profit b,#plPage .pl-sc.profit small{color:#15803d}
+#plPage .pl-sc.loss{background:#fee2e2;border-color:#dc2626}#plPage .pl-sc.loss b,#plPage .pl-sc.loss small{color:#b91c1c}
+#plPage .pl-all{background:#f8fafc;border:1px dashed #94a3b8;border-radius:14px;padding:8px;margin-bottom:10px}
+#plPage .pl-all .pl-cards{margin-bottom:0}
+#plPage .pl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#plPage table{border-collapse:collapse;width:100%;min-width:620px;font-size:12px}
+#plPage th{background:#f1f5f9;color:#475569;font-size:10px;font-weight:900;text-transform:uppercase;padding:8px 6px;text-align:right;white-space:nowrap}
+#plPage th:first-child,#plPage td:first-child{text-align:left}
+#plPage td{padding:7px 6px;border-bottom:1px solid #f1f5f9;text-align:right;white-space:nowrap}
+#plPage tr.pl-item td{background:#ecfeff;font-weight:900;color:#0f172a}
+#plPage tr.pl-b td:first-child{padding-left:16px;color:#475569;font-weight:700}
+#plPage .pp{color:#15803d;font-weight:900}#plPage .pn{color:#b91c1c;font-weight:900}
+#plPage .pl-sub{display:block;font-size:9.5px;color:#94a3b8;font-weight:700}
+#plPage .pl-empty{text-align:center;color:#94a3b8;font-weight:700;padding:22px 8px;font-size:12px}
+#plPage .pl-note{font-size:10.5px;color:#64748b;font-weight:700;margin-top:8px}
+
+#plPage .pl-card{margin:0}
+#plPage .pl-chip{border-radius:18px;padding:9px 16px;border:1.5px solid #e6e9f0;background:#f8fafc;color:#334155;font-weight:700;font-size:12px;white-space:nowrap}
+#plPage .pl-chip.active{background:linear-gradient(120deg,#0f766e,#0d9488);border-color:#0d9488;color:#fff;box-shadow:0 8px 18px rgba(13,148,136,.28)}
+#plPage .pl-banner{border-radius:14px;padding:16px;text-align:center;color:#fff}
+#plPage .pl-banner small{display:block;font-size:10px;font-weight:800;letter-spacing:1px;opacity:.9;text-transform:uppercase}
+#plPage .pl-banner .pl-big{font-size:12px;font-weight:900;letter-spacing:1.5px;margin-top:6px}
+#plPage .pl-banner .pl-amt{font-size:28px;font-weight:900;margin-top:2px}
+#plPage .pl-banner .pl-eq{font-size:11.5px;font-weight:700;opacity:.9;margin-top:6px}
+#plPage .pl-banner.profit{background:linear-gradient(135deg,#047857,#16a34a)}
+#plPage .pl-banner.loss{background:linear-gradient(135deg,#b91c1c,#ef4444)}
+#plPage .pl-box{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:12px;box-shadow:0 2px 10px rgba(15,23,42,.04)}
+</style>
+    <div class="dash-header" style="background:white;padding:8px 15px;border-bottom:1px solid #e2e8f0;flex-shrink:0;display:flex;justify-content:space-between;align-items:center;">
+        <b style="font-size:16px;color:#1e293b;">💹 PROFIT &amp; LOSS ANALYSIS</b>
+        <button onclick="closePL()" aria-label="Close Profit and Loss" title="Close" class="layout-corner-close">×</button>
+    </div>
+    <div style="flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:12px;">
+        <div>
+            <div id="plQuick" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;">
+                <button type="button" class="pl-chip active" data-f="today">Today</button>
+                <button type="button" class="pl-chip" data-f="yesterday">Yesterday</button>
+                <button type="button" class="pl-chip" data-f="month">This Month</button>
+                <button type="button" class="pl-chip" data-f="manual">Manually 📅</button>
+            </div>
+            <div id="plPicker" style="display:none;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px;background:#fff;border:1.5px solid #e2e8f0;border-radius:10px;padding:6px;width:fit-content;max-width:100%;">
+                <input type="date" id="plFrom" style="flex:none;width:128px;height:32px;padding:0 6px;border-radius:8px;border:1px solid #e2e8f0;font-size:11.5px;">
+                <input type="date" id="plTo" style="flex:none;width:128px;height:32px;padding:0 6px;border-radius:8px;border:1px solid #e2e8f0;font-size:11.5px;">
+                <button type="button" id="plApply" style="flex:none;height:32px;padding:0 12px;border-radius:8px;border:none;background:#00C7C7;color:#fff;font-weight:700;font-size:11.5px;cursor:pointer;">Apply</button>
+            </div>
+        </div>
+        <div id="plBanner" class="pl-banner profit"></div>
+        <div class="pl-cards" id="plCards"></div>
+        <div class="pl-box">
+            <div class="pl-lbl">Overall (All Time)</div>
+            <div class="pl-cards" id="plAll"></div>
+        </div>
+        <div class="pl-box">
+            <div class="pl-lbl">Batch &rarr; Sales Details (per item / batch)</div>
+            <div class="pl-wrap"><table><thead><tr><th>Item / Batch</th><th>Batch Qty</th><th>Sold</th><th>Remaining</th><th>Raw Material Cost</th><th>Sales</th><th>Profit / Loss</th></tr></thead><tbody id="plRows"></tbody></table></div>
+            <div class="pl-note" id="plNote"></div>
+        </div>
+    </div>
 <script>
 (function(){
-  var LOGS=[], F='month', YEAR=null, MAN=null, lastSig='';
+  var LOGS=[], F='today', YEAR=null, MAN=null, lastSig='';
   function $(id){ return document.getElementById(id); }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function nn(x){ return String(x==null?'':x).replace(/\s+/g,' ').trim().toLowerCase(); }
@@ -1176,18 +1218,23 @@ body { width: 100%; }
     var other=0; data.untracked.forEach(function(u){ if(inR(u.date,r)) other+=u.rev; });
     return {items:items,cost:tc,rev:tr,net:tr-tc,other:other};
   }
-  function cards(el,a){
+  function cards(el,a,mini){
     var cls=a.net>=0?'profit':'loss';
-    el.innerHTML='<div class="pl-sc"><small>Total Batch Cost</small><b>'+cc()+' '+money(a.cost)+'</b></div>'+
-      '<div class="pl-sc"><small>Total Sales Revenue</small><b>'+cc()+' '+money(a.rev)+'</b></div>'+
+    el.innerHTML='<div class="pl-sc"><small>Total Raw Material Cost</small><b>'+cc()+' '+money(a.cost)+'</b></div>'+
+      '<div class="pl-sc"><small>Total Sales</small><b>'+cc()+' '+money(a.rev)+'</b></div>'+
       '<div class="pl-sc '+cls+'"><small>'+(a.net>=0?'Net Profit':'Net Loss')+'</small><b>'+(a.net>=0?'+':'−')+' '+cc()+' '+money(Math.abs(a.net))+'</b></div>';
+  }
+  function banner(a,lbl){
+    var el=$('plBanner'); if(!el) return; var p=a.net>=0;
+    el.className='pl-banner '+(p?'profit':'loss');
+    el.innerHTML='<small>'+esc(lbl)+'</small><div class="pl-big">'+(p?'NET PROFIT':'NET LOSS')+'</div><div class="pl-amt">'+(p?'+':'−')+' '+cc()+' '+money(Math.abs(a.net))+'</div>'+
+      '<div class="pl-eq">Sales '+money(a.rev)+' − Raw Material Cost '+money(a.cost)+'</div>';
   }
   function plc(v){ return '<span class="'+(v>=0?'pp':'pn')+'">'+(v>=0?'+':'−')+' '+money(Math.abs(v))+'</span>'; }
   function render(){
     if(!$('plRows')) return;
     var data=compute(), r=range(), a=aggregate(r,data), all=aggregate({from:null,to:null},data);
-    $('plPer').textContent=r.lbl;
-    cards($('plCards'),a); cards($('plAll'),all);
+        banner(a,r.lbl); cards($('plCards'),a); cards($('plAll'),all);
     var h='', keys=Object.keys(a.items).sort(function(x,y){ return a.items[x].name.localeCompare(a.items[y].name); });
     keys.forEach(function(k){
       var it=a.items[k], ipl=it.rev-it.cost;
@@ -1202,18 +1249,13 @@ body { width: 100%; }
     });
     $('plRows').innerHTML=h||'<tr><td colspan="7" class="pl-empty">No batch or sales data for this period</td></tr>';
     $('plNote').textContent=(a.other>0?'Other sales without a batch (not in totals): '+cc()+' '+money(a.other)+'. ':'')+'Profit / Loss = Revenue − full batch cost (unsold stock stays as cost until sold).';
-    // years: sirf wahi jin me data hai
-    var ys={}; data.batches.forEach(function(b){ ys[b.date.slice(0,4)]=1; }); Object.keys(data.saleYears).forEach(function(y){ ys[y]=1; });
-    var yl=Object.keys(ys).sort();
-    $('plYears').innerHTML=yl.length?yl.map(function(y){ return '<button type="button" class="pl-chip'+(YEAR===y?' on':'')+'" data-y="'+y+'">'+y+'</button>'; }).join(''):'<span style="font-size:11px;color:#94a3b8;font-weight:700">No data yet</span>';
-    Array.prototype.forEach.call($('plQuick').querySelectorAll('.pl-chip'),function(c){ c.classList.toggle('on',!YEAR&&F===c.getAttribute('data-f')); });
+    Array.prototype.forEach.call($('plQuick').querySelectorAll('.pl-chip'),function(c){ c.classList.toggle('active',F===c.getAttribute('data-f')); });
   }
   function sig(){ var raw=''; try{ raw=localStorage.getItem('asb_sales_logs')||''; }catch(e){} return raw.length+':'+raw.slice(-80)+'|'+JSON.stringify(LOGS).length+'|'+F+'|'+YEAR+'|'+(MAN?MAN.from+MAN.to:'')+'|'+dk(new Date()); }
-  function tick(force){ var d=$('dashPage'); if(!d||d.style.display==='none') return; var s=sig(); if(!force&&s===lastSig) return; lastSig=s; try{ render(); }catch(e){ console.error('P&L',e); } }
+  function tick(force){ var d=$('plPage'); if(!d||d.style.display==='none') return; var s=sig(); if(!force&&s===lastSig) return; lastSig=s; try{ render(); }catch(e){ console.error('P&L',e); } }
   document.addEventListener('click',function(e){
     var t=e.target; if(!t||!t.closest) return;
-    var q=t.closest('#plQuick .pl-chip'); if(q){ F=q.getAttribute('data-f'); YEAR=null; MAN=null; tick(true); return; }
-    var y=t.closest('#plYears .pl-chip'); if(y){ var v=y.getAttribute('data-y'); YEAR=(YEAR===v)?null:v; MAN=null; if(!YEAR) F='month'; tick(true); return; }
+    var q=t.closest('#plQuick .pl-chip'); if(q){ var ff=q.getAttribute('data-f'); if(ff==='manual'){ var pk=$('plPicker'); pk.style.display=(pk.style.display==='flex')?'none':'flex'; if(pk.style.display==='flex'&&MAN){ F='manual'; } tick(true); return; } F=ff; YEAR=null; MAN=null; $('plPicker').style.display='none'; tick(true); return; }
     if(t.closest('#plApply')){ var f=$('plFrom').value, to=$('plTo').value; if(!f||!to){ alert('Select From and To dates'); return; } if(f>to){ var x=f; f=to; to=x; } MAN={from:f,to:to}; F='manual'; YEAR=null; tick(true); }
   });
   window.addEventListener('message',function(e){
@@ -1224,29 +1266,11 @@ body { width: 100%; }
   setInterval(function(){ tick(false); },2000);
   try{ if(window.parent!==window) window.parent.postMessage({type:'PL_REQ'},'*'); }catch(e){}
   window.plRefresh=function(){ tick(true); };
+  window.showPL=function(){ $('plPage').style.display='flex'; pushSubPageState('pl'); try{ if(window.parent!==window) window.parent.postMessage({type:'PL_REQ'},'*'); }catch(e){} lastSig=''; tick(true); };
+  window.closePL=function(){ $('plPage').style.display='none'; backFromSubPage(); };
 })();
 </script>
 </div>
-        <div id="dashDangerZone" style="background: #fff; padding: 15px; border-radius: 15px; margin: 10px 20px 80px 20px; border: 1px solid #fecaca; box-shadow: 0 -2px 10px rgba(0,0,0,0.05);">
-    <b style="display:block; margin-bottom:10px; color: #dc2626">⚠️ DANGER ZONE (RESET):</b>
-    
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-        <span style="font-size:14px; font-weight:bold;">Safety Lock:</span>
-        <button id="lockBtn" onclick="toggleResetLock()" style="background:#64748b; color:white; border:none; padding:10px 18px; border-radius:20px; font-size:12px; font-weight:bold;">LOCKED (OFF)</button>
-    </div>
-
-    <button id="realResetBtn" onclick="confirmFullReset()" disabled style="width:100%; background:#ef4444; color:white; border:none; padding:15px; border-radius:12px; font-weight:bold; opacity: 0.3; cursor: not-allowed; font-size: 14px;">
-        🗑️ RESET ALL SALES DATA
-    </button>
-</div>
-        
-        
-        
-        
-    </div>
-</div>
-
-
 
   <div id="reportsPage" class="full-page" style="background: #f8fafc; overflow: hidden; display: none; flex-direction: column;">
     <!-- Header -->
@@ -2025,6 +2049,7 @@ function processPastedJson() {
     }
     function closeAllSubPagesToDashboard() {
         document.getElementById('reportsPage').style.display = 'none';
+        var _pl = document.getElementById('plPage'); if (_pl) _pl.style.display = 'none';
         document.getElementById('topSellingPage').style.display = 'none';
         document.getElementById('itemManagePage').style.display = 'none';
         var _vp = document.getElementById('visPage'); if (_vp) _vp.style.display = 'none';
