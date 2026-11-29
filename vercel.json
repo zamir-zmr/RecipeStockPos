@@ -5,10 +5,6 @@
   ],
   "builds": [
     {
-      "src": "Recipe/gemini.js",
-      "use": "@vercel/node"
-    },
-    {
       "src": "*.html",
       "use": "@vercel/static"
     },
@@ -52,14 +48,6 @@
         "Cache-Control": "no-cache, no-store, must-revalidate"
       },
       "continue": true
-    },
-    {
-      "src": "/Recipe/api/gemini",
-      "dest": "/Recipe/gemini.js"
-    },
-    {
-      "src": "/api/gemini",
-      "dest": "/Recipe/gemini.js"
     },
     {
       "handle": "filesystem"
