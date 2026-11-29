@@ -1105,16 +1105,23 @@ body { width: 100%; }
 #plPage .pl-tab.on{color:#0d9488;border-bottom-color:#0d9488}
 @media (min-width:700px){#plPage .pl-cards{grid-template-columns:repeat(4,1fr)}#plPage td,#plPage th{padding:9px 10px;font-size:12.5px}}
 @media (max-width:699px){
-  #plPage table,#plPage tbody{display:block;min-width:0}
-  #plPage thead{display:none}
-  #plPage tr{display:block;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:8px;padding:6px 10px;background:#fff}
-  #plPage tr.pl-item{background:#ecfeff}
-  #plPage td{display:flex;justify-content:space-between;align-items:center;gap:10px;border:none;padding:4px 0;text-align:right;white-space:normal}
-  #plPage td:first-child{padding-left:0 !important;text-align:left;font-weight:900;color:#0f172a;border-bottom:1px dashed #cbd5e1;margin-bottom:3px}
-  #plPage td::before{content:attr(data-l);font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.3px;flex-shrink:0}
-  #plPage td:first-child::before{content:none}
-  #plPage .pl-wrap{overflow:visible}
+  #plPage .pl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px;border:1px solid #e2e8f0;background:#fff;position:relative}
+  #plPage table{min-width:700px;width:100%;display:table;border-collapse:separate;border-spacing:0}
+  #plPage thead{display:table-header-group}
+  #plPage tbody{display:table-row-group}
+  #plPage tr{display:table-row;border:none;border-radius:0;margin:0;padding:0;background:transparent}
+  #plPage td,#plPage th{display:table-cell;padding:8px 8px;font-size:11.5px;white-space:nowrap;text-align:right;border-bottom:1px solid #f1f5f9}
+  #plPage td::before{content:none !important}
+  #plPage th{position:sticky;top:0;z-index:3;background:#f1f5f9;font-size:9.5px;letter-spacing:.3px}
+  #plPage th:first-child,#plPage td:first-child{position:sticky;left:0;z-index:2;text-align:left;min-width:118px;max-width:150px;overflow:hidden;text-overflow:ellipsis;background:#fff;box-shadow:2px 0 4px rgba(15,23,42,.07);font-weight:900;color:#0f172a;border-bottom:1px solid #f1f5f9;margin:0}
+  #plPage th:first-child{z-index:4;background:#f1f5f9}
+  #plPage tr.pl-item td{background:#ecfeff}
+  #plPage tr.pl-item td:first-child{background:#ecfeff}
+  #plPage tr.pl-b td:first-child{padding-left:14px;font-weight:700;color:#475569}
+  #plPage .pl-box{padding:10px}
+  #plPage .pl-banner .pl-amt{font-size:24px}
 }
+.full-page > .dash-header{position:sticky;top:0;z-index:50}
 #plPage .pl-chip{border-radius:18px;padding:9px 16px;border:1.5px solid #e6e9f0;background:#f8fafc;color:#334155;font-weight:700;font-size:12px;white-space:nowrap}
 #plPage .pl-chip.active{background:linear-gradient(120deg,#0f766e,#0d9488);border-color:#0d9488;color:#fff;box-shadow:0 8px 18px rgba(13,148,136,.28)}
 #plPage .pl-banner{border-radius:14px;padding:16px;text-align:center;color:#fff}
@@ -9997,5 +10004,19 @@ body.pos-manage .pc-item{animation:pcShake .35s ease-in-out infinite;outline:2px
       }
     }
   });
+})();
+</script>
+
+<script id="sticky-parent-hdr">
+/* keep the top navigation (POS / Inventory / Recipes) locked while any tab scrolls */
+(function(){
+  try{
+    if(window.parent===window) return;
+    var pd=window.parent.document; if(pd.getElementById('pos-sticky-hdr')) return;
+    var st=pd.createElement('style'); st.id='pos-sticky-hdr';
+    st.textContent='#gNav{position:fixed !important;top:0 !important;left:0 !important;right:0 !important;z-index:1100 !important}'+
+      'body:has(#gNav) .app-header{position:fixed !important;top:50px !important}';
+    pd.head.appendChild(st);
+  }catch(e){}
 })();
 </script>
