@@ -4125,9 +4125,10 @@ function getTopItemsInRange(start, end){
     const qtyMap = {}, nameMap = {};
     inRange.forEach(s => {
         (s.items || []).forEach(it => {
-            const q = parseFloat(it.qty) || 0;
-            if (q <= 0) return;
-            const rev = q * (parseFloat(it.price) || 0);
+            const q0 = parseFloat(it.qty) || 0;
+            if (q0 <= 0) return;
+            const rev = q0 * (parseFloat(it.price) || 0);
+            const q = q0 * (window.__bqOf ? window.__bqOf(it) : 1);   // pieces actually deducted from stock
             const key = String(it.name || '').trim().toLowerCase();
             if (!qtyMap[key]) { qtyMap[key] = { qty: 0, revenue: 0, bills: [] }; nameMap[key] = String(it.name || '').trim(); }
             qtyMap[key].bills.push({ no: s.billNo, date: s.date, qty: q });

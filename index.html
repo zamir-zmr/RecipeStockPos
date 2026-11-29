@@ -9130,6 +9130,7 @@ body.mode-rec, body.mode-rec *{transition:none !important;animation:none !import
 <button type="button" id="navPos" class="nav-sw-btn active" onclick="setAppMode('pos')"><i class="fas fa-receipt"></i> POS System</button>
 <button type="button" id="navInv" class="nav-sw-btn" onclick="setAppMode('inv')"><i class="fas fa-box"></i> Inventory</button>
 <button type="button" id="navRec" class="nav-sw-btn" onclick="setAppMode('rec')"><i class="fas fa-book-open"></i> Recipes</button>
+<button type="button" id="navRs" class="nav-sw-btn" onclick="if(window.openReadyStock)openReadyStock()"><i class="fas fa-cubes"></i> Ready Stock</button>
 </div>
 <script>
 (function(){ var h=document.querySelector('.app-header'); if(typeof adjustHeaderSpacer==='function') setTimeout(adjustHeaderSpacer,50);
@@ -9288,3 +9289,33 @@ html body .logo-circle,html body #main-logo-container,html body #logo-preview-bo
 html body .logo-circle img,html body #main-logo-container img,html body #logo-preview-box img,html body img#uAvatarLogo{border-radius:50% !important;object-fit:cover !important;width:100% !important;height:100% !important;}
 html body .logo-circle,html body #main-logo-container{background:transparent !important;box-shadow:0 2px 8px rgba(0,0,0,.18) !important;aspect-ratio:1/1;}
 </style>
+<style id="nav4-v2">
+#gNav{gap:5px !important;padding-left:6px !important;padding-right:6px !important;}
+#gNav .nav-sw-btn{font-size:10.5px !important;padding:0 3px !important;gap:4px !important;flex-direction:row;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.1px;}
+#gNav .nav-sw-btn i{font-size:11px;flex-shrink:0;}
+@media (max-width:380px){#gNav .nav-sw-btn{font-size:9.5px !important;gap:3px !important;}#gNav .nav-sw-btn i{display:none;}}
+body.sub-open .app-header,body.sub-open #headerSpacer{display:none !important;}
+</style>
+<script id="sub-open-v2">
+/* Inventory header only on the Inventory home page - hidden on every Manage sub-page / overlay */
+(function(){
+  var SEL='.overlay,.side-panel,.full-page,[id$="Modal"],[id$="Panel"],[id$="Page"],[id$="Overlay"],[id$="Ov"]';
+  var t=0;
+  function chk(){
+    var open=false, els=document.querySelectorAll(SEL), W=window.innerWidth, H=window.innerHeight;
+    for(var i=0;i<els.length&&!open;i++){
+      var e=els[i]; if(e.closest('#gNav,.app-header')) continue;
+      var cs=getComputedStyle(e);
+      if(cs.display==='none'||cs.visibility==='hidden'||cs.opacity==='0'||cs.pointerEvents==='none'&&cs.position!=='fixed') continue;
+      if(cs.position!=='fixed'&&cs.position!=='absolute') continue;
+      var r=e.getBoundingClientRect();
+      if(r.width>=W*0.9&&r.height>=H*0.5&&r.bottom>0&&r.right>0) open=true;
+    }
+    document.body.classList.toggle('sub-open',open||document.body.classList.contains('panel-open'));
+    if(typeof adjustHeaderSpacer==='function') try{adjustHeaderSpacer();}catch(e){}
+  }
+  function sch(){ if(t) return; t=requestAnimationFrame(function(){ t=0; chk(); }); }
+  new MutationObserver(sch).observe(document.body,{subtree:true,attributes:true,attributeFilter:['style','class']});
+  window.addEventListener('resize',sch); setTimeout(chk,300);
+})();
+</script>
