@@ -18,7 +18,7 @@
 })();
 </script>
 
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script id="desk-landscape-v12">
 /* Mobile landscape = PC big-screen layout (sem to sem): viewport ko desktop width (>=1280) par set karo */
 (function(){
@@ -7378,7 +7378,7 @@ async function runSalesExport() {
         if(!stocksCache||!frame||!frame.contentWindow) return;
         try{ frame.contentWindow.postMessage({type:'INV_SYNC',stocks:viewStocks(),categories:viewCats()},'*'); }catch(e){}
     }
-    var finCache={}, recNames={}, rpCache=null;   // v4: rpCache = recipe_products (POS ke liye, Inventory list me nahi)
+    var finCache={}, recNames={}, rpCache=null, recLoaded=false;   // v4: rpCache = recipe_products (POS ke liye, Inventory list me nahi)
     function _n(x){ return String(x==null?'':x).replace(/\s+/g,' ').trim().toLowerCase(); }
     function _fk(x){ return _n(x).replace(/[.#$\[\]\/]/g,'_'); }
     function viewStocks(){
@@ -7389,6 +7389,7 @@ async function runSalesExport() {
         Object.keys(rp).forEach(function(k){
             var p=rp[k]; if(!p||!p.name||p.posHidden) return;
             var n=_n(p.name);
+            if(recLoaded && !recNames[n]) return;   // v20: deleted recipe = not for sale
             var _bq=Math.floor(Number(p.bundleQty))||1, _pc=Object.prototype.hasOwnProperty.call(fq,n)?fq[n]:0;
             out[k]={catId:rpCatId(p.cat),name:p.name,qty:String(_bq>1?Math.floor(_pc/_bq):_pc),price:p.price,unit:p.unit||'Pcs',img:p.img||'',by:'Recipe'};   // bundle: POS sells in bundles (1 sale = bundleQty pieces)
         });
@@ -7403,7 +7404,7 @@ async function runSalesExport() {
     }
     db.ref('finished_goods').on('value',function(s){ finCache=s.val()||{}; send(); });
     var recList=[], priceList=[], _rsT=0;
-    window._getRecipes=function(){ return recList; };
+    window._getRecipes=function(){ return recList; }; window._recLoaded=function(){ return recLoaded; };
     function _arr(v){ v=v||[]; return Array.isArray(v)?v:Object.keys(v).map(function(k){return v[k];}); }
     function scheduleRecipeSync(){ clearTimeout(_rsT); _rsT=setTimeout(recipeToPos,900); }
     function recipeToPos(){
@@ -7435,7 +7436,7 @@ async function runSalesExport() {
         });
     }
     db.ref('recipe/shared_recipes_list').on('value',function(s){
-        recList=_arr(s.val()); recNames={};
+        recList=_arr(s.val()); recNames={}; recLoaded=true; try{ if(window._kpPrune) window._kpPrune(); }catch(e){}
         recList.forEach(function(r){ if(r&&r.name) recNames[_n(r.name)]=1; });
         send(); scheduleRecipeSync();
         try{ if(window._onStocksChanged) window._onStocksChanged(); }catch(e){}
@@ -8946,13 +8947,10 @@ html body .stock-card:not(.list-mode) > .card-body{flex:1 1 auto !important;heig
         }
         if(del){
             await db.ref('recipe/production_log/'+k).remove();
-            var _rn=_n(L.recipe);
-            var _left=Object.keys(logs).some(function(x){ return x!==k && logs[x] && _n(logs[x].recipe)===_rn && (Number(logs[x].batches)||0)>0; });
-            if(!_left){   // last batch of this item gone -> item leaves Ready Stock completely
-                var _fk0=_rn.replace(/[.#$\[\]\/]/g,'_');
-                var _ks={}; _ks[_fk0]=1;
-                Object.keys(fin||{}).forEach(function(x){ if(fin[x]&&_n(fin[x].name)===_rn) _ks[x]=1; });
-                for(var _kk in _ks){ try{ await db.ref('finished_goods/'+_kk).remove(); }catch(e){} }
+            var left=Object.keys(logs).some(function(kk){ var o=logs[kk]; return kk!==k && o && _n(o.recipe)===_n(L.recipe) && (Number(o.batches)||0)>0; });
+            if(!left){
+                var fs=(await db.ref('finished_goods').once('value')).val()||{};
+                for(var fk2 in fs){ if(fs[fk2] && _n(fs[fk2].name)===_n(L.recipe)) await db.ref('finished_goods/'+fk2).remove(); }
             }
             return;
         }
@@ -9163,26 +9161,50 @@ body.mode-rec, body.mode-rec *{transition:none !important;animation:none !import
 })();
 </script>
 
-<style id="sticky-nav-v19">
-#gNav{position:fixed !important;top:0 !important;left:0 !important;right:0 !important;z-index:1200 !important;-webkit-transform:translateZ(0);transform:translateZ(0)}
-html body .app-header{position:fixed !important;top:50px !important}
-html,body{overscroll-behavior-y:none}
+<style id="sticky-v20">
+html,body{overscroll-behavior-y:none;}
+#gNav{position:fixed !important;top:0 !important;left:0 !important;right:0 !important;box-sizing:border-box !important;height:calc(50px + env(safe-area-inset-top,0px)) !important;padding-top:calc(6px + env(safe-area-inset-top,0px)) !important;z-index:1100 !important;transform:translateZ(0);-webkit-transform:translateZ(0);}
+#gNav::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:600px;background:var(--bg,#fff);pointer-events:none;}
+html body .app-header{position:fixed !important;top:calc(50px + env(safe-area-inset-top,0px)) !important;left:0 !important;right:0 !important;width:100% !important;max-width:100% !important;transform:none !important;z-index:1090 !important;box-sizing:border-box !important;}
+html body.mode-pos #posFrame{top:calc(50px + env(safe-area-inset-top,0px)) !important;height:calc(100dvh - 50px - env(safe-area-inset-top,0px)) !important;}
+html body.mode-rec #recFrame{top:calc(50px + env(safe-area-inset-top,0px)) !important;height:calc(100dvh - 50px - env(safe-area-inset-top,0px)) !important;}
+html body:not(.mode-pos):not(.mode-rec) #kpTopBar{position:sticky;top:var(--kpStickyTop,140px);z-index:1000;background:var(--bg,#fff);padding:6px 0;margin:0;}
 </style>
-<script id="sticky-nav-v19-js">
-/* nav stays locked on top in POS / Inventory / Recipes; browser bar hidden via fullscreen on first touch */
+<script id="sticky-v20-js">
 (function(){
-  function standalone(){ return window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone===true; }
-  function goFs(){
-    try{
-      if(standalone() || document.fullscreenElement || document.webkitFullscreenElement) return;
-      var el=document.documentElement, f=el.requestFullscreen||el.webkitRequestFullscreen;
-      if(f){ var r=f.call(el,{navigationUI:'hide'}); if(r&&r.catch) r.catch(function(){}); }
-    }catch(e){}
+  function fit(){
+    var h=document.querySelector('.app-header'); if(!h) return;
+    var b=Math.ceil(h.getBoundingClientRect().bottom);
+    document.documentElement.style.setProperty('--kpStickyTop',b+'px');
+    if(typeof adjustHeaderSpacer==='function') adjustHeaderSpacer();
   }
-  ['navPos','navInv','navRec'].forEach(function(id){ var b=document.getElementById(id); if(b) b.addEventListener('click',goFs,true); });
-  document.addEventListener('touchend',function(){ goFs(); },{once:true,passive:true});
-  function fix(){ if(typeof adjustHeaderSpacer==='function') try{ adjustHeaderSpacer(); }catch(e){} if(document.body.classList.contains('mode-rec') && typeof positionRecFrame==='function') try{ positionRecFrame(); }catch(e){} }
-  document.addEventListener('fullscreenchange',function(){ setTimeout(fix,150); });
-  window.addEventListener('resize',function(){ setTimeout(fix,100); });
+  window.addEventListener('resize',fit); window.addEventListener('orientationchange',function(){ setTimeout(fit,250); });
+  window.addEventListener('load',function(){ fit(); setTimeout(fit,400); setTimeout(fit,1500); });
+  if(window.ResizeObserver){ var h=document.querySelector('.app-header'); if(h) new ResizeObserver(fit).observe(h); }
+  fit();
+})();
+</script>
+<script id="sync-v20">
+/* ===== v20: deleted recipe / batch => removed everywhere (Ready Stock, Batch log, POS) ===== */
+(function(){
+  var rp=null, fin=null, logs=null, busy=false, t=0;
+  function _n(x){ return String(x==null?'':x).replace(/\s+/g,' ').trim().toLowerCase(); }
+  function names(){ var o={}; try{ (window._getRecipes()||[]).forEach(function(r){ if(r&&r.name) o[_n(r.name)]=1; }); }catch(e){} return o; }
+  async function run(){
+    if(busy) return; busy=true;
+    try{
+      if(window.posRole!=='manager' || !(window._recLoaded&&window._recLoaded()) || rp===null || fin===null || logs===null) return;
+      var nm=names(), rm=[];
+      Object.keys(rp).forEach(function(k){ var p=rp[k]; if(p && (p.by==='Recipe'||String(k).indexOf('rcp_')===0) && !nm[_n(p.name)]) rm.push('recipe_products/'+k); });
+      Object.keys(fin).forEach(function(k){ var f=fin[k]; if(f && !nm[_n(f.name)]) rm.push('finished_goods/'+k); });
+      Object.keys(logs).forEach(function(k){ var l=logs[k]; if(l && !nm[_n(l.recipe)]) rm.push('recipe/production_log/'+k); });
+      for(var i=0;i<rm.length;i++){ try{ await db.ref(rm[i]).remove(); }catch(e){} }
+    } finally { busy=false; }
+  }
+  function soon(){ clearTimeout(t); t=setTimeout(run,700); }
+  window._kpPrune=soon;
+  db.ref('recipe_products').on('value',function(s){ rp=s.val()||{}; soon(); });
+  db.ref('finished_goods').on('value',function(s){ fin=s.val()||{}; soon(); });
+  db.ref('recipe/production_log').on('value',function(s){ logs=s.val()||{}; soon(); });
 })();
 </script>
