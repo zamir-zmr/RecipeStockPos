@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "ASH COSTING",
-  "short_name": "ASH Costing",
+  "name": "ASH BAKES Recipes",
+  "short_name": "ASH BAKES",
   "description": "ASH BAKES - recipe costing, stock and AI assistant",
   "start_url": "./",
   "scope": "./",
