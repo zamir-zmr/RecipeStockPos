@@ -706,7 +706,7 @@ body { width: 100%; }
                 <div class="ticket-badge" id="ticketBadge" onclick="showTicketPage()">🎫 --</div>
                 <button class="hb-btn hb-dash" onclick="showDashboard()"><span class="hb-ic">📊</span><span class="hb-tx">Dashboard</span></button>
                 <button class="hb-btn hb-set" onclick="show('settingsM')"><span class="hb-ic">⚙️</span><span class="hb-tx">Settings</span></button>
-                <button class="hb-btn hb-mng" onclick="showVisPage()"><span class="hb-ic">🛠️</span><span class="hb-tx">Manage</span></button>
+                <button class="hb-btn hb-mng" onclick="toggleManageMode()"><span class="hb-ic">🛠️</span><span class="hb-tx">Manage</span></button>
 
 
 
@@ -1033,6 +1033,7 @@ body { width: 100%; }
         <div class="dash-tile bg-reports" onclick="showReports()"><span>📊</span>Reports</div>
         <div class="dash-tile bg-reports" onclick="showTopSelling()"><span>🏆</span>Top Selling</div>
         <div class="dash-tile bg-reports" onclick="showItemManage()"><span>📋</span>Manage</div>
+        <div class="dash-tile bg-reports" onclick="showVisPage()"><span>🛠️</span>Item Manage</div>
         <div class="dash-tile bg-reports" onclick="showExpenses()"><span><i class="fas fa-money-bill-wave"></i></span>Expenses</div>
 
 
@@ -2913,7 +2914,7 @@ function closeReceiptModal() {
                 }
                 let _nl = String(i.name || '').length, _nfs = _nl > 26 ? 'font-size:12px;' : (_nl > 16 ? 'font-size:13.5px;' : '');
                 d.innerHTML = `${itemMedia}<span class="cat-badge">${i.cat}</span><b class="pc-nm" style="${_nfs}">${i.name}</b><b class="pc-pr" style="color:var(--a)">${i.price.toFixed(cdec())}</b>${(localStorage.getItem('asb_show_home_qty') === '1' && i.stock !== null && i.stock !== undefined) ? `<br><small style="color:#bad500;font-weight:700;">Item Qty: ${i.stock}</small>` : ''}`; 
-                d.onclick = () => { if(isMulti){ selSet.has(i.id) ? selSet.delete(i.id) : selSet.add(i.id); updateBar(); render(); } else addToCart(i); }; 
+                d.onclick = () => { if(isMulti){ selSet.has(i.id) ? selSet.delete(i.id) : selSet.add(i.id); updateBar(); render(); } else if (window.__manageMode) { openItemManage(i); } else addToCart(i); }; 
                 c.appendChild(d); 
             }); 
         } 
@@ -9653,6 +9654,105 @@ html body #billDesignerPage #bdEditBtn{height:46px !important;border-radius:12px
     var d = e.data; if (!d || e.source !== window.parent) return;
     if (d.type === 'VIS_DATA') { visItems = d.items || []; renderVisPage(); }
     if (d.type === 'GO_DASH') goDashHome();
+  });
+})();
+</script>
+
+<style id="mm-css">
+@keyframes pcShake{0%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}100%{transform:rotate(-1.6deg)}}
+body.pos-manage .pc-item{animation:pcShake .35s ease-in-out infinite;outline:2px dashed #0d9488;outline-offset:-2px}
+#mmBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:3500;display:none;align-items:center;gap:12px;background:#0f172a;color:#fff;padding:9px 10px 9px 16px;border-radius:30px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:12px;font-weight:800;white-space:nowrap}
+#mmBar button{border:none;background:#0d9488;color:#fff;border-radius:20px;padding:8px 16px;font-weight:800;font-size:12px;cursor:pointer}
+#imOv{position:fixed;inset:0;z-index:3600;background:rgba(15,23,42,.62);display:none;align-items:center;justify-content:center;padding:16px}
+#imCard{background:#fff;border-radius:24px;width:100%;max-width:400px;max-height:92vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+#imCard .im-top{padding:20px 20px 12px;text-align:center;background:linear-gradient(160deg,#ecfeff,#f0fdf4)}
+#imCard .im-ph{width:104px;height:104px;border-radius:22px;object-fit:cover;background:#f1f5f9;box-shadow:0 6px 16px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;font-size:42px;margin:0 auto 10px;overflow:hidden}
+#imCard .im-nm{font-size:18px;font-weight:900;color:#0f172a}
+#imCard .im-chips{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+#imCard .im-chip{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:6px 12px;font-size:11px;font-weight:800;color:#475569}
+#imCard .im-chip b{display:block;font-size:15px;color:#0d9488}
+#imCard .im-body{padding:14px 20px 8px}
+#imCard label{display:block;font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;margin:10px 0 5px;letter-spacing:.3px}
+#imCard input{width:100%;box-sizing:border-box;padding:12px;border:2px solid #e2e8f0;border-radius:13px;font-size:16px;font-weight:800;outline:none}
+#imCard input:focus{border-color:#0d9488}
+#imCard .im-map{margin-top:12px;padding:10px 12px;border-radius:13px;background:#f0fdfa;border:1px dashed #14b8a6;color:#0f766e;font-size:12px;font-weight:800;text-align:center}
+#imCard .im-err{color:#ef4444;font-size:12px;font-weight:700;margin-top:8px;min-height:14px}
+#imCard .im-act{display:flex;gap:10px;padding:10px 20px 20px}
+#imCard .im-act button{flex:1;padding:13px;border-radius:14px;font-weight:800;font-size:13px;cursor:pointer;border:none}
+</style>
+<div id="mmBar"><span>🛠️ MANAGE MODE · tap an item</span><button type="button" onclick="setManageMode(false)">DONE</button></div>
+<div id="imOv"><div id="imCard">
+  <div class="im-top"><div id="imPh" class="im-ph"></div><div id="imNm" class="im-nm"></div>
+    <div class="im-chips"><div class="im-chip">Price<b id="imCurPr">-</b></div><div class="im-chip">In stock<b id="imCurQty">-</b></div></div></div>
+  <div class="im-body">
+    <label>Selling price (<span class="imCur"></span>)</label><input id="imPrice" type="number" min="0" step="any" inputmode="decimal">
+    <label>Bundle quantity (pieces per 1 sale)</label><input id="imBundle" type="number" min="1" step="1" inputmode="numeric" placeholder="1 = no bundle">
+    <div id="imMap" class="im-map"></div>
+    <div id="imErr" class="im-err"></div>
+  </div>
+  <div class="im-act"><button type="button" id="imCancel" style="background:#f1f5f9;color:#475569">CANCEL</button><button type="button" id="imSave" style="background:#0d9488;color:#fff">SAVE</button></div>
+</div></div>
+<script id="mm-js">
+(function(){
+  var cur=null, info=null;
+  window.__manageMode=false;
+  function $(id){ return document.getElementById(id); }
+  function money(v){ var n=parseFloat(v); return isNaN(n)?'-':n.toFixed(cdec()); }
+  window.setManageMode=function(on){
+    window.__manageMode=!!on;
+    document.body.classList.toggle('pos-manage',!!on);
+    $('mmBar').style.display=on?'flex':'none';
+    if(!on) closeIm();
+  };
+  window.toggleManageMode=function(){
+    if(typeof isManager==='function' && !isManager()){ showAppAlert('⛔ Access Denied','Manager access only'); return; }
+    setManageMode(!window.__manageMode);
+  };
+  function closeIm(){ $('imOv').style.display='none'; cur=null; info=null; }
+  function updMap(){
+    var p=parseFloat($('imPrice').value), b=Math.floor(Number($('imBundle').value))||1, m=$('imMap');
+    if(isNaN(p)) { m.textContent=''; return; }
+    m.textContent = b>1 ? (money(p)+' '+curCode()+' = '+b+' pcs  ·  1 sale deducts '+b+' pcs from stock') : (money(p)+' '+curCode()+' per 1 pc');
+  }
+  window.openItemManage=function(i){
+    cur=i; info=null;
+    var ph=$('imPh'); ph.innerHTML=i.photo?'<img src="'+String(i.photo).replace(/"/g,'&quot;')+'" style="width:100%;height:100%;object-fit:cover">':'🍪';
+    $('imNm').textContent=i.name;
+    $('imCurPr').textContent=money(i.price)+' '+curCode();
+    $('imCurQty').textContent=(i.stock===null||i.stock===undefined)?'-':i.stock;
+    Array.prototype.forEach.call(document.querySelectorAll('.imCur'),function(e){ e.textContent=curCode(); });
+    $('imPrice').value=i.price;
+    $('imBundle').value=''; $('imErr').textContent='';
+    var linked=!!(i.invId && window.parent!==window);
+    $('imBundle').disabled=!linked; $('imBundle').placeholder=linked?'1 = no bundle':'Not linked to Recipes';
+    updMap();
+    $('imOv').style.display='flex';
+    if(linked){ try{ window.parent.postMessage({type:'ITEM_INFO',id:i.invId},'*'); }catch(e){} }
+  };
+  $('imPrice').oninput=updMap; $('imBundle').oninput=updMap;
+  $('imCancel').onclick=closeIm;
+  $('imOv').addEventListener('click',function(e){ if(e.target===$('imOv')) closeIm(); });
+  $('imSave').onclick=function(){
+    if(!cur) return;
+    var p=parseFloat($('imPrice').value), bs=$('imBundle').value.trim(), b=bs===''?1:Math.floor(Number(bs));
+    if(isNaN(p)||p<0){ $('imErr').textContent='Enter a valid price.'; return; }
+    if(!$('imBundle').disabled && (isNaN(b)||b<1)){ $('imErr').textContent='Bundle quantity must be 1 or more.'; return; }
+    cur.price=p;
+    if(cur.invId && window.parent!==window){ try{ window.parent.postMessage({type:'ITEM_SET',id:cur.invId,price:p,bundleQty:b},'*'); }catch(e){} }
+    try{ saveAll(); }catch(e){}
+    try{ render(); }catch(e){}
+    closeIm();
+  };
+  window.addEventListener('message',function(e){
+    var d=e.data; if(!d||e.source!==window.parent) return;
+    if(d.type==='ITEM_INFO_DATA' && cur && String(cur.invId)===String(d.id)){
+      info=d;
+      if(d.ok){
+        $('imBundle').value=d.bundleQty>1?d.bundleQty:'';
+        $('imCurQty').textContent=d.pieces+' pcs';
+        updMap();
+      }
+    }
   });
 })();
 </script>
