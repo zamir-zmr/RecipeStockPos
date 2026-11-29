@@ -1,5 +1,5 @@
-// RecipeStockPos v21 — no offline data cache: everything comes live from the network
-const CACHE = 'ash-costing-v21';
+// RecipeStockPos v22 — no offline data cache: everything comes live from the network
+const CACHE = 'ash-costing-v22';
 
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 
