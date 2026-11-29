@@ -1019,7 +1019,7 @@ body { width: 100%; }
     <div id="dashPage" class="full-page">
     <div class="dash-header"><b style="font-size: 22px;">📊 DASHBOARD</b><button onclick="closeDash()" aria-label="Close dashboard" title="Close dashboard" class="dashboard-corner-close">×</button></div>
     <div class="dash-container">
-        <div id="posReadyRow" style="flex-basis:100%;display:flex;justify-content:center"><button type="button" id="posReadyBtn" class="rs-btn" onclick="try{window.parent.postMessage({type:'OPEN_READY_STOCK'},'*')}catch(e){}">READY STOCK <span class="rs-count">0</span></button></div>
+        
         <script>
         (function(){
             if (window.parent === window) { var r = document.getElementById('posReadyRow'); if (r) r.style.display = 'none'; return; }   // overlay parent app me hai
@@ -1193,10 +1193,14 @@ body { width: 100%; }
     return new Date(+p[0],(+p[1]||1)-1,+p[2]||1,h,mi,s).getTime();
   }
   window.__bqOf=function(i){
-    var b=Math.floor(Number(i&&i.bq));
-    if(!(b>0)){ try{ var nm=String(i&&i.name||'').trim().toLowerCase(), m=menu.find(function(x){ return String(x.name).trim().toLowerCase()===nm; }); b=Math.floor(Number(m&&m.bq)); }catch(e){ b=0; } }
-    return b>0?b:1;
+    var b=Math.floor(Number(i&&i.bq)); if(b>1) return b;
+    var nm=String(i&&i.name||'').trim().toLowerCase(), mb=0;
+    try{ var m=menu.find(function(x){ return String(x.name).trim().toLowerCase()===nm; }); mb=Math.floor(Number(m&&m.bq)); }catch(e){ mb=0; }
+    if(mb>1) return mb;
+    try{ var mp=JSON.parse(localStorage.getItem('asb_bq_map')||'{}'); mb=Math.floor(Number(mp[nm])); if(mb>1) return mb; }catch(e){}
+    return 1;
   };
+
   function compute(){
     var sales=[]; try{ sales=JSON.parse(localStorage.getItem('asb_sales_logs'))||[]; }catch(e){}
     var tomb=[]; try{ tomb=JSON.parse(localStorage.getItem('asb_deleted_bills')||'[]')||[]; }catch(e){}
@@ -6434,6 +6438,7 @@ input[type="checkbox"] { accent-color: #0d9488; }
             m.cat = cname;
             m.unit = s.unit || m.unit || '';
             m.bq = Math.floor(Number(s.bq)) || 1;
+            try { var _mp = JSON.parse(localStorage.getItem('asb_bq_map') || '{}'); var _k = String(s.name).trim().toLowerCase(); if (_mp[_k] !== m.bq) { _mp[_k] = m.bq; localStorage.setItem('asb_bq_map', JSON.stringify(_mp)); } } catch (e) {}
             if (inflight[id] && (Date.now() - inflight[id] < 3500) && Number(m.stock) !== qty) {
                 _held = true;   // sale/purchase delta abhi Firebase tak ja raha hai: purani (stale) quantity se overwrite na karo
             } else {

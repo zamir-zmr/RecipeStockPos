@@ -953,7 +953,7 @@ const _origOpenSharePanel = typeof openSharePanel === 'function' ? openSharePane
     <button type="button" id="kpManageBtn" onclick="toggleManageMode()"><i id="manageBtn" class="fas fa-edit"></i></button>
     <input type="text" id="search" onkeyup="filter()" placeholder="🔍 Search Stocks inventory...">
 </div>
-<div id="kpReadyRow"><button type="button" class="rs-btn" onclick="openReadyStock()">READY STOCK <span class="rs-count">0</span></button></div>
+
 <div id="adminPanel" class="glass-panel">
       <div id="addPreviewBox" style="display:none; text-align:center; margin-top:10px; background:var(--bg); padding:10px; border-radius:15px; border:1px solid var(--border);">
         <p style="font-size:10px; color:var(--teal); font-weight:600; margin-bottom:5px; text-transform:uppercase;">Selected Photo</p>
@@ -9319,3 +9319,15 @@ body.sub-open .app-header,body.sub-open #headerSpacer{display:none !important;}
   window.addEventListener('resize',sch); setTimeout(chk,300);
 })();
 </script>
+<style id="subpage-v3">
+html body .app-header{z-index:990 !important;}
+body.sub-open .app-header,body.sub-open #headerSpacer,
+body:has(.side-panel[style*="display: flex"]) .app-header,body:has(.side-panel[style*="display: flex"]) #headerSpacer,
+body:has(.overlay[style*="display: flex"]) .app-header,body:has(.overlay[style*="display: flex"]) #headerSpacer,
+body:has(.overlay[style*="display: block"]) .app-header{display:none !important;}
+#petrolPanel,#purchasedPanel,#wastedPanel,#sharePanel{padding-top:env(safe-area-inset-top,0px);box-sizing:border-box;}
+#petrolPanel > div:first-child{display:flex !important;flex-direction:row !important;align-items:center !important;justify-content:space-between !important;padding:12px 16px !important;position:sticky;top:0;z-index:5;}
+#petrolPanel > div:first-child > *:not(h2):not(:last-child){display:none !important;}
+#petrolPanel > div:first-child > h2{flex:1;text-align:left;}
+#petrolPanel > div:first-child > button:last-child{margin:0 0 0 auto !important;order:99;}
+</style>
