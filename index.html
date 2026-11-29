@@ -7394,7 +7394,9 @@ async function runSalesExport() {
         });
         return out;
     }
-    function rpCatName(c){ c=String(c==null?'':c).trim(); return c||'Recipes'; }
+    var recCats=null;
+    function _catArr(v){ v=v||[]; return Array.isArray(v)?v:Object.keys(v).map(function(k){return v[k];}); }
+    function rpCatName(c){ c=String(c==null?'':c).trim(); if(c && recCats && recCats.indexOf(c.toLowerCase())<0) c=''; return c||'Recipes'; }
     function rpCatId(c){ c=rpCatName(c); return findCatId(c)||('rc_'+_fk(c)); }
     function viewCats(){
         var out={}, rp=rpCache||{};
@@ -7441,6 +7443,7 @@ async function runSalesExport() {
         try{ if(window._onStocksChanged) window._onStocksChanged(); }catch(e){}
     });
     db.ref('recipe/shared_price_list').on('value',function(s){ priceList=_arr(s.val()); scheduleRecipeSync(); });
+    db.ref('recipe/shared_categories').on('value',function(s){ recCats=_catArr(s.val()).map(function(x){ return String(x==null?'':x).trim().toLowerCase(); }); send(); scheduleRecipeSync(); });
     window._getRP=function(){ return rpCache||{}; };
     db.ref('recipe_products').on('value',function(s){ rpCache=s.val()||{}; send(); scheduleRecipeSync(); try{ if(window._onStocksChanged) window._onStocksChanged(); }catch(e){} });
     window._getStocks=function(){ return stocksCache||{}; }; window._getCats=function(){ return catsCache||{}; };
@@ -9269,6 +9272,10 @@ html body:not(.mode-pos):not(.mode-rec) #kpTopBar{position:sticky;top:0;z-index:
   }
   function soon(){ clearTimeout(t); t=setTimeout(run,700); }
   window._kpPrune=soon;
+  window.addEventListener('message',function(e){
+    var d=e.data; if(!d||d.type!=='REC_DELETED') return;
+    [350,1100,2400].forEach(function(ms){ setTimeout(function(){ busy=false; run(); },ms); });
+  });
   db.ref('recipe_products').on('value',function(s){ rp=s.val()||{}; soon(); });
   db.ref('finished_goods').on('value',function(s){ fin=s.val()||{}; soon(); });
   db.ref('recipe/production_log').on('value',function(s){ logs=s.val()||{}; soon(); });
@@ -9330,4 +9337,9 @@ body:has(.overlay[style*="display: block"]) .app-header{display:none !important;
 #petrolPanel > div:first-child > *:not(h2):not(:last-child){display:none !important;}
 #petrolPanel > div:first-child > h2{flex:1;text-align:left;}
 #petrolPanel > div:first-child > button:last-child{margin:0 0 0 auto !important;order:99;}
+</style>
+<style id="topbar-v31">
+html body:not(.mode-pos):not(.mode-rec) #kpTopBar{z-index:50 !important;}
+body.sub-open #kpTopBar,body.panel-open #kpTopBar,
+body:has(.side-panel[style*="display: flex"]) #kpTopBar,body:has(.overlay[style*="display: flex"]) #kpTopBar{display:none !important;}
 </style>
