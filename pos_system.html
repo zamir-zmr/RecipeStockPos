@@ -1136,8 +1136,11 @@ body { width: 100%; }
                 <button type="button" class="pl-chip active" data-f="today">Today</button>
                 <button type="button" class="pl-chip" data-f="yesterday">Yesterday</button>
                 <button type="button" class="pl-chip" data-f="month">This Month</button>
+                <button type="button" class="pl-chip" data-f="lastmonth">Last Month</button>
+                <button type="button" class="pl-chip" data-f="all">All Time</button>
                 <button type="button" class="pl-chip" data-f="manual">Manually 📅</button>
             </div>
+            <div id="plYears" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;"></div>
             <div id="plPicker" style="display:none;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px;background:#fff;border:1.5px solid #e2e8f0;border-radius:10px;padding:6px;width:fit-content;max-width:100%;">
                 <input type="date" id="plFrom" style="flex:none;width:128px;height:32px;padding:0 6px;border-radius:8px;border:1px solid #e2e8f0;font-size:11.5px;">
                 <input type="date" id="plTo" style="flex:none;width:128px;height:32px;padding:0 6px;border-radius:8px;border:1px solid #e2e8f0;font-size:11.5px;">
@@ -1159,7 +1162,7 @@ body { width: 100%; }
         <div id="plTabB" style="display:none;flex-direction:column;gap:12px;">
         <div class="pl-box">
             <div class="pl-lbl">Batch &rarr; Sales Details (per item / batch)</div>
-            <div class="pl-wrap"><table><thead><tr><th>Item / Batch</th><th>Batch Qty</th><th>Sold</th><th>Remaining</th><th>Batch Cost</th><th>Cost of Sold</th><th>Stock Value</th><th>Sales</th><th>Profit / Loss</th></tr></thead><tbody id="plRows"></tbody></table></div>
+            <div class="pl-wrap"><table><thead><tr><th>Item / Batch</th><th>Batch Qty</th><th>Sold</th><th>Remaining</th><th>Batch Cost</th><th>Cost of Sold</th><th>Remaining Stock Value</th><th>Sales</th><th>Profit / Loss</th></tr></thead><tbody id="plRows"></tbody></table></div>
             <div class="pl-note" id="plNote"></div>
         </div>
         </div>
@@ -1249,14 +1252,14 @@ body { width: 100%; }
     el.innerHTML='<div class="pl-sc"><small>Cost of Goods Sold</small><b>'+cc()+' '+money(a.cost)+'</b></div>'+
       '<div class="pl-sc"><small>Total Sales</small><b>'+cc()+' '+money(a.rev)+'</b></div>'+
       '<div class="pl-sc '+cls+'"><small>'+(a.net>=0?'Net Profit':'Net Loss')+'</small><b>'+(a.net>=0?'+':'−')+' '+cc()+' '+money(Math.abs(a.net))+'</b></div>'+
-      '<div class="pl-sc" style="background:#eff6ff;border-color:#3b82f6"><small style="color:#1d4ed8">Inventory Value (Asset)</small><b style="color:#1d4ed8">'+cc()+' '+money(a.inv)+'</b></div>';
+      '<div class="pl-sc" style="background:#eff6ff;border-color:#3b82f6"><small style="color:#1d4ed8">Remaining Stock Value (Asset)</small><b style="color:#1d4ed8">'+cc()+' '+money(a.inv)+'</b></div>';
   }
   function banner(a,lbl){
     var el=$('plBanner'); if(!el) return; var p=a.net>=0;
     el.className='pl-banner '+(p?'profit':'loss');
     el.innerHTML='<small>'+esc(lbl)+'</small><div class="pl-big">'+(p?'NET PROFIT':'NET LOSS')+'</div><div class="pl-amt">'+(p?'+':'−')+' '+cc()+' '+money(Math.abs(a.net))+'</div>'+
       '<div class="pl-eq">Sales '+money(a.rev)+' − Cost of Sold Items '+money(a.cost)+'</div>'+
-      '<div class="pl-eq">Unsold stock '+money(a.inv)+' = asset (not a loss)</div>';
+      '<div class="pl-eq">Remaining Stock Value '+money(a.inv)+' = asset (not a loss)</div>';
   }
   function plc(v){ return '<span class="'+(v>=0?'pp':'pn')+'">'+(v>=0?'+':'−')+' '+money(Math.abs(v))+'</span>'; }
   function render(){
@@ -1267,22 +1270,26 @@ body { width: 100%; }
     function td(l,v){ return '<td data-l="'+l+'">'+v+'</td>'; }
     keys.forEach(function(k){
       var it=a.items[k], ipl=it.rev-it.cogs;
-      h+='<tr class="pl-item">'+td('Item',esc(it.name))+td('Batch Qty',qf(it.qty))+td('Sold',qf(it.sold))+td('Remaining',qf(it.rem))+td('Batch Cost',money(it.bcost))+td('Cost of Sold',money(it.cogs))+td('Stock Value',money(it.sv))+td('Sales',money(it.rev))+td('Profit / Loss',plc(ipl))+'</tr>';
+      h+='<tr class="pl-item">'+td('Item',esc(it.name))+td('Batch Qty',qf(it.qty))+td('Sold',qf(it.sold))+td('Remaining',qf(it.rem))+td('Batch Cost',money(it.bcost))+td('Cost of Sold',money(it.cogs))+td('Remaining Stock Value',money(it.sv))+td('Sales',money(it.rev))+td('Profit / Loss',plc(ipl))+'</tr>';
       it.rows.sort(function(x,y){ return x.b.time-y.b.time; }).forEach(function(w){
         var b=w.b;
         h+='<tr class="pl-b">'+td('Batch',esc(b.date)+' · Batch<span class="pl-sub">'+(w.inB?'produced this period':'produced earlier')+'</span>')+td('Batch Qty',qf(b.qty)+' '+esc(b.unit))+td('Sold',qf(w.soldIn))+td('Remaining',qf(w.rem))+
-          td('Batch Cost',money(w.batchCost))+td('Cost of Sold',money(w.cogs))+td('Stock Value',money(w.stockVal))+td('Sales',money(w.rev))+td('Profit / Loss',plc(w.pl))+'</tr>';
+          td('Batch Cost',money(w.batchCost))+td('Cost of Sold',money(w.cogs))+td('Remaining Stock Value',money(w.stockVal))+td('Sales',money(w.rev))+td('Profit / Loss',plc(w.pl))+'</tr>';
       });
     });
     $('plRows').innerHTML=h||'<tr><td colspan="9" class="pl-empty">No batch or sales data for this period</td></tr>';
-    $('plNote').textContent=(a.other>0?'Other sales without a batch (not in totals): '+cc()+' '+money(a.other)+'. ':'')+'Profit / Loss = Sales − cost of sold items only. Unsold stock is valued at batch cost and shown as inventory (asset).';
-    Array.prototype.forEach.call($('plQuick').querySelectorAll('.pl-chip'),function(c){ c.classList.toggle('active',F===c.getAttribute('data-f')); });
+    $('plNote').textContent=(a.other>0?'Other sales without a batch (not in totals): '+cc()+' '+money(a.other)+'. ':'')+'Profit / Loss = Sales − cost of sold items only. Net Profit/Loss = Sales − Cost of Sold. Remaining Stock Value = remaining qty × (batch cost ÷ batch qty), shown as asset.';
+    var ys={}; data.batches.forEach(function(b){ ys[b.date.slice(0,4)]=1; }); Object.keys(data.saleYears).forEach(function(y){ ys[y]=1; });
+    var yl=Object.keys(ys).sort();
+    $('plYears').innerHTML=yl.map(function(y){ return '<button type="button" class="pl-chip'+(YEAR===y?' active':'')+'" data-y="'+y+'">'+y+'</button>'; }).join('');
+    Array.prototype.forEach.call($('plQuick').querySelectorAll('.pl-chip'),function(c){ c.classList.toggle('active',!YEAR&&F===c.getAttribute('data-f')); });
   }
   function sig(){ var raw=''; try{ raw=localStorage.getItem('asb_sales_logs')||''; }catch(e){} return raw.length+':'+raw.slice(-80)+'|'+JSON.stringify(LOGS).length+'|'+F+'|'+YEAR+'|'+(MAN?MAN.from+MAN.to:'')+'|'+dk(new Date()); }
   function tick(force){ var d=$('plPage'); if(!d||d.style.display==='none') return; var s=sig(); if(!force&&s===lastSig) return; lastSig=s; try{ render(); }catch(e){ console.error('P&L',e); } }
   document.addEventListener('click',function(e){
     var t=e.target; if(!t||!t.closest) return;
     var tb=t.closest('#plPage .pl-tab'); if(tb){ var w=tb.getAttribute('data-t'); $('plTabS').style.display=w==='S'?'flex':'none'; $('plTabB').style.display=w==='B'?'flex':'none'; Array.prototype.forEach.call(document.querySelectorAll('#plPage .pl-tab'),function(x){ x.classList.toggle('on',x===tb); }); return; }
+    var yb=t.closest('#plYears .pl-chip'); if(yb){ var yv=yb.getAttribute('data-y'); YEAR=(YEAR===yv)?null:yv; MAN=null; $('plPicker').style.display='none'; tick(true); return; }
     var q=t.closest('#plQuick .pl-chip'); if(q){ var ff=q.getAttribute('data-f'); if(ff==='manual'){ var pk=$('plPicker'); pk.style.display=(pk.style.display==='flex')?'none':'flex'; if(pk.style.display==='flex'&&MAN){ F='manual'; } tick(true); return; } F=ff; YEAR=null; MAN=null; $('plPicker').style.display='none'; tick(true); return; }
     if(t.closest('#plApply')){ var f=$('plFrom').value, to=$('plTo').value; if(!f||!to){ alert('Select From and To dates'); return; } if(f>to){ var x=f; f=to; to=x; } MAN={from:f,to:to}; F='manual'; YEAR=null; tick(true); }
   });
