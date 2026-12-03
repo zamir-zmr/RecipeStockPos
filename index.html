@@ -9160,7 +9160,7 @@ body.mode-rec, body.mode-rec *{transition:none !important;animation:none !import
 (function(){
   function apply(){
     var on=!!window.posRole;
-    ['navInv','navRec'].forEach(function(id){
+    ['navInv','navRec','navRs'].forEach(function(id){
       var b=document.getElementById(id); if(!b) return;
       b.disabled=!on;
       b.classList.toggle('nav-locked',!on);
