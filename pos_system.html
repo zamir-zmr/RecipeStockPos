@@ -9966,6 +9966,12 @@ body.pos-manage .pc-item{animation:pcShake .35s ease-in-out infinite;outline:2px
 #imCard .im-act{display:flex;gap:10px;padding:10px 20px 20px}
 #imCard .im-act button{flex:1;padding:13px;border-radius:14px;font-weight:800;font-size:13px;cursor:pointer;border:none}
 </style>
+<style id="mm-danger-css">
+@keyframes jiggle{0%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}100%{transform:rotate(-1deg)}}
+html body.pos-manage .pc.pc-item{position:relative;border:2px dashed #ff4757 !important;outline:none !important;animation:jiggle .3s infinite ease-in-out !important}
+html body.pos-manage .pc.pc-item:nth-child(even){animation-duration:.22s !important;animation-direction:reverse !important}
+html body.pos-manage .pc.pc-item::before{content:"\2715";position:absolute;top:4px;left:4px;z-index:2;background:#ff3b30;color:#fff;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:bold;box-shadow:0 2px 5px rgba(0,0,0,.2)}
+</style>
 <div id="mmBar"><span>🛠️ MANAGE MODE · tap an item</span><button type="button" onclick="setManageMode(false)">DONE</button></div>
 <div id="imOv"><div id="imCard">
   <div class="im-top"><div id="imPh" class="im-ph"></div><div id="imNm" class="im-nm"></div>
