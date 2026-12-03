@@ -6879,7 +6879,7 @@ body.role-user #spwBtn{display:none!important}
   var KEY='asb_acc2', SES='asb_session';
   window.getAccounts=function(){ try{ var a=JSON.parse(localStorage.getItem(KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
   window.saveAccounts=function(a){ localStorage.setItem(KEY, JSON.stringify(a)); };
-  window.authEnsureSeed=function(){ if(!getAccounts().length) saveAccounts([{u:'Zamir',p:'admin',r:'manager'},{u:'Peter',p:'admin',r:'manager'},{u:'Mariana',p:'admin',r:'user'},{u:'test',p:'admin',r:'manager'}]); };
+  window.authEnsureSeed=function(){ if(!getAccounts().length) saveAccounts([{u:'Zamir',p:'admin',r:'manager'},{u:'Peter',p:'admin',r:'manager'},{u:'Mariana',p:'admin',r:'user'}]); };
   function nz(s){ return String(s==null?'':s).replace(/[\u200B-\u200D\uFEFF\u00A0]/g,'').trim(); }
   window.nz=nz;
   function getSes(){ try{ return JSON.parse(localStorage.getItem(SES)||'null'); }catch(e){ return null; } }

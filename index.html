@@ -7576,7 +7576,7 @@ async function runSalesExport() {
                 var has=accToArr(accCache||{}).some(function(x){ return String(x.u).trim().toLowerCase()==='test'; });
                 var done=function(){ try{ db.ref('config/default_test_seeded').set(true); }catch(e){} };
                 if(has){ done(); return; }
-                db.ref('accounts/managers/test').set({Username:'test',Password:'admin'}).then(done);
+                done();
             });
         }catch(e){}
     }
