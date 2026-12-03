@@ -9153,6 +9153,25 @@ body.mode-rec, body.mode-rec *{transition:none !important;animation:none !import
 <button type="button" id="navRec" class="nav-sw-btn" onclick="setAppMode('rec')"><i class="fas fa-book-open"></i> Recipes</button>
 <button type="button" id="navRs" class="nav-sw-btn" onclick="if(window.openReadyStock)openReadyStock()"><i class="fas fa-cubes"></i> Ready Stock</button>
 </div>
+<style id="nav-lock-css">
+#gNav .nav-sw-btn.nav-locked{opacity:.4 !important;filter:grayscale(1);cursor:not-allowed !important;pointer-events:none !important}
+</style>
+<script id="nav-lock-js">
+(function(){
+  function apply(){
+    var on=!!window.posRole;
+    ['navInv','navRec'].forEach(function(id){
+      var b=document.getElementById(id); if(!b) return;
+      b.disabled=!on;
+      b.classList.toggle('nav-locked',!on);
+      b.setAttribute('aria-disabled',on?'false':'true');
+    });
+  }
+  apply();
+  window.addEventListener('message',function(e){ if(e.data&&e.data.type==='POS_AUTH') setTimeout(apply,0); });
+  setInterval(apply,500);
+})();
+</script>
 <script>
 (function(){ var h=document.querySelector('.app-header'); if(typeof adjustHeaderSpacer==='function') setTimeout(adjustHeaderSpacer,50);
  var m=document.body.classList; var b=document.getElementById('navPos'); if(b) b.classList.toggle('active',m.contains('mode-pos')); })();
