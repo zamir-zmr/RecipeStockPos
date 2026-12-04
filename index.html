@@ -8557,7 +8557,18 @@ window.saveEditDist=async function(){
       if(/^https?:/i.test(s)&&!im.getAttribute('data-rp')){ im.setAttribute('data-rp','1'); im.referrerPolicy='no-referrer'; im.src=s; }
     }catch(e){}
   },true);
-  if(canColor()) return;
+  function ensureFA(){
+    try{
+      if(!document.fonts||!document.fonts.load) return;
+      var alts=['https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.0.0/css/all.min.css','https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'], n=0;
+      function nextAlt(){ if(n>=alts.length) return; var l=document.createElement('link'); l.rel='stylesheet'; l.href=alts[n++]; document.head.appendChild(l); setTimeout(check,2500); }
+      function check(){ document.fonts.load('900 1em "Font Awesome 6 Free"','\uf00c').then(function(a){ if(!a||!a.length) nextAlt(); }).catch(nextAlt); }
+      setTimeout(check,1500);
+    }catch(e){}
+  }
+  var NATIVE=canColor(), MOB=/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'');
+  ensureFA();
+  if(NATIVE&&MOB) return;
   window.__twemojiOn=true;
   /* emoji image fallback: alternate CDNs, then canvas-drawn PNG (no loops) */
   var ALT=['https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/','https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/svg/'];
@@ -8591,6 +8602,7 @@ window.saveEditDist=async function(){
   }
   var busy=false, tm=null;
   function strip(){
+    if(NATIVE) return;
     try{
       var ph=document.querySelectorAll('input[placeholder],textarea[placeholder]');
       for(var i=0;i<ph.length;i++){ var v=ph[i].getAttribute('placeholder'); if(v&&EMO_RE.test(v)){ EMO_RE.lastIndex=0; ph[i].setAttribute('placeholder',v.replace(EMO_RE,'').replace(/^\s+/,'')); } EMO_RE.lastIndex=0; }
