@@ -1990,6 +1990,7 @@ async function openLedgerOptimized(monthName, monthIdx) {
     let html = "";
     let runningClosing = rolloverOpening;
     
+    const _ucf = ucFactor({ name: currentSelectedItem, unit: ((window._kpR && _kpR.s && _kpR.s[currentSelectedId]) || {}).unit });
     for (let i = 1; i <= daysInMonth; i++) {
         const dayData = historyData[String(i)] || historyData[i] || {};
         const inVal    = parseFloat(dayData.inward  || 0);
@@ -2030,6 +2031,7 @@ async function openLedgerOptimized(monthName, monthIdx) {
         // What actually gets shown in the table for this row.
         const shownOpening = isFutureDay ? 0 : displayOpening;
         const shownCurrent  = isFutureDay ? 0 : displayCurrent;
+        const _sub = (v) => (_ucf && v > 0) ? `<div style="font-size:10px;font-weight:700;opacity:.85;line-height:1.2;">${Math.round(v * _ucf.ratio * 10) / 10} ${_ucf.n}</div>` : '';
         const shownOut   = (!isFutureDay && outVal   > 0) ? outVal.toFixed(2)     : '-';
         const shownIn    = (!isFutureDay && inVal    > 0) ? '+' + inVal.toFixed(2) : '-';
         const shownWaste = (!isFutureDay && wasteVal > 0) ? wasteVal.toFixed(2)    : '-';
@@ -2037,11 +2039,11 @@ async function openLedgerOptimized(monthName, monthIdx) {
         html += `
             <tr style="border-bottom:1px solid var(--border); ${isToday ? 'background:linear-gradient(90deg, rgba(13,148,136,0.12), transparent);' : isEvenRow ? 'background:rgba(0,0,0,0.02);' : 'background:var(--panel);'}">
                 <td style="padding:12px 10px; border:1px solid var(--border); text-align:center; font-weight:700; color:var(--text-main);">${i}</td>
-                <td style="padding:12px 10px; border:1px solid var(--border); font-weight:600; color:var(--accent); text-align:center;">${shownOpening.toFixed(2)}</td>
-                <td style="padding:12px 10px; border:1px solid var(--border); color:#ff5e5e; text-align:center; font-weight:600;">${shownOut}</td>
-                <td style="padding:12px 10px; border:1px solid var(--border); color:var(--teal); font-weight:800; text-align:center;">${shownIn}</td>
-                <td style="padding:12px 10px; border:1px solid var(--border); color:#ffa500; text-align:center; font-weight:600;">${shownWaste}</td>
-                <td style="padding:12px 10px; border:1px solid var(--border); font-weight:900; text-align:center; background:${shownCurrent > 0 ? 'rgba(6,183,79,0.08)' : 'rgba(225,29,72,0.08)'}; color:${shownCurrent > 0 ? '#06b74f' : '#e11d48'};">${shownCurrent.toFixed(2)}</td>
+                <td style="padding:12px 10px; border:1px solid var(--border); font-weight:600; color:var(--accent); text-align:center;">${shownOpening.toFixed(2)}${_sub(shownOpening)}</td>
+                <td style="padding:12px 10px; border:1px solid var(--border); color:#ff5e5e; text-align:center; font-weight:600;">${shownOut}${!isFutureDay ? _sub(outVal) : ''}</td>
+                <td style="padding:12px 10px; border:1px solid var(--border); color:var(--teal); font-weight:800; text-align:center;">${shownIn}${!isFutureDay ? _sub(inVal) : ''}</td>
+                <td style="padding:12px 10px; border:1px solid var(--border); color:#ffa500; text-align:center; font-weight:600;">${shownWaste}${!isFutureDay ? _sub(wasteVal) : ''}</td>
+                <td style="padding:12px 10px; border:1px solid var(--border); font-weight:900; text-align:center; background:${shownCurrent > 0 ? 'rgba(6,183,79,0.08)' : 'rgba(225,29,72,0.08)'}; color:${shownCurrent > 0 ? '#06b74f' : '#e11d48'};">${shownCurrent.toFixed(2)}${_sub(shownCurrent)}</td>
             </tr>
         `;
     }
@@ -2050,9 +2052,9 @@ async function openLedgerOptimized(monthName, monthIdx) {
         <tr style="border-top:2px solid var(--accent); border-bottom:2px solid var(--accent); background:linear-gradient(90deg, rgba(14,165,233,0.15), rgba(13,148,136,0.15)); font-weight:900; font-size:13px;">
             <td style="padding:14px 10px; border:1px solid var(--accent); text-align:center; color:var(--accent); font-weight:900;">TOTAL</td>
             <td style="padding:14px 10px; border:1px solid var(--accent); text-align:center; background:var(--panel);"></td>
-            <td style="padding:14px 10px; border:1px solid var(--accent); text-align:center; color:#ff5e5e; font-weight:900;">${totalOut > 0 ? totalOut.toFixed(2) : '0.00'}</td>
-            <td style="padding:14px 10px; border:1px solid var(--accent); text-align:center; color:var(--teal); font-weight:900;">${totalIn > 0 ? '+' + totalIn.toFixed(2) : '0.00'}</td>
-            <td style="padding:14px 10px; border:1px solid var(--accent); text-align:center; color:#ffa500; font-weight:900;">${totalWaste > 0 ? totalWaste.toFixed(2) : '0.00'}</td>
+            <td style="padding:14px 10px; border:1px solid var(--accent); text-align:center; color:#ff5e5e; font-weight:900;">${totalOut > 0 ? totalOut.toFixed(2) : '0.00'}${(_ucf && totalOut > 0) ? `<div style="font-size:10px;font-weight:700;">${Math.round(totalOut * _ucf.ratio * 10) / 10} ${_ucf.n}</div>` : ''}</td>
+            <td style="padding:14px 10px; border:1px solid var(--accent); text-align:center; color:var(--teal); font-weight:900;">${totalIn > 0 ? '+' + totalIn.toFixed(2) : '0.00'}${(_ucf && totalIn > 0) ? `<div style="font-size:10px;font-weight:700;">${Math.round(totalIn * _ucf.ratio * 10) / 10} ${_ucf.n}</div>` : ''}</td>
+            <td style="padding:14px 10px; border:1px solid var(--accent); text-align:center; color:#ffa500; font-weight:900;">${totalWaste > 0 ? totalWaste.toFixed(2) : '0.00'}${(_ucf && totalWaste > 0) ? `<div style="font-size:10px;font-weight:700;">${Math.round(totalWaste * _ucf.ratio * 10) / 10} ${_ucf.n}</div>` : ''}</td>
             <td style="padding:14px 10px; border:1px solid var(--accent); text-align:center; background:var(--panel);"></td>
         </tr>
     `;
@@ -2947,6 +2949,32 @@ function ucPiecesLine(s){
         var pcs=Math.round((parseFloat(s.qty)||0)*gu/best.g*10)/10;
         return '= '+pcs+' '+best.n;
     }catch(err){ return ''; }
+}
+function ucFactor(s){
+    try{
+        var d=window.__ucData||{}, k=String(s.name||'').replace(/\s+/g,' ').trim().toLowerCase().replace(/[.#$\[\]\/]/g,'_'), e=d[k];
+        if(!e||!e.levels) return null;
+        var lv=Array.isArray(e.levels)?e.levels:Object.keys(e.levels).map(function(i){return e.levels[i];});
+        lv=lv.map(function(l){ return l?{f:l.f,q:l.q,t:l.t}:l; });
+        for(var h=0;h<lv.length-1;h++){
+            var A=lv[h],B=lv[h+1]; if(!A||!B) continue;
+            var af=String(A.f||'').trim().toLowerCase(), at=String(A.t||'').trim().toLowerCase(), bf=String(B.f||'').trim().toLowerCase(), bt=String(B.t||'').trim().toLowerCase();
+            if(at==='gram'&&bt==='gram'&&af&&bf&&af!==bf&&af!=='gram'&&af!=='kg'&&bf!=='gram'&&bf!=='kg') A.t=B.f;
+        }
+        var m={gram:1,kg:1000}, n;
+        for(n=0;n<=lv.length;n++) lv.forEach(function(l){
+            if(!l) return; var f=String(l.f||'').trim().toLowerCase(), t=String(l.t||'').trim().toLowerCase(), q=parseFloat(l.q);
+            if(!f||!t||!(q>0)||f===t) return; if(m[t]!==undefined && m[f]===undefined) m[f]=q*m[t];
+        });
+        var unit=String(s.unit||'Pcs').trim().toLowerCase(), gu=m[unit]; if(!(gu>0)) return null;
+        var best=null;
+        lv.forEach(function(l){ if(!l) return; [l.f,l.t].forEach(function(u){
+            var nu=String(u||'').trim(), kk=nu.toLowerCase(); if(!nu||kk==='gram'||kk==='kg'||kk===unit) return;
+            var g=m[kk]; if(g>0&&(best===null||g<best.g)) best={n:nu,g:g};
+        }); });
+        if(!best||!(best.g<gu)) return null;
+        return {n:best.n,ratio:gu/best.g};
+    }catch(err){ return null; }
 }
 function generateStockCardHtml(sId, s, cId) {
     const _ucl = ucPiecesLine(s);
