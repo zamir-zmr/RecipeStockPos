@@ -8756,7 +8756,8 @@ html body .stock-card:not(.list-mode) > .card-body{flex:1 1 auto !important;heig
             var id=byName[norm(it.name)];
             if(!id) return {name:it.name,matched:false,need:r3(used),unit:String(it.unit||'').trim()};
             var s=st[id]||{}, iu=norm(s.unit), base=Number(it.base)>0?Number(it.base):1;
-            var need=DIRECT[iu]?used:used/base;     // inventory in g/ml -> use as-is, otherwise divide by pack base (kg/L/pcs)
+            var gpu=Number(it.gpu)>0?Number(it.gpu):0;     // Unit Converter: grams per inventory unit (e.g. 1 Tray = 1500 g)
+            var need=gpu?used/gpu:(DIRECT[iu]?used:used/base);     // inventory in g/ml -> use as-is, otherwise divide by pack base (kg/L/pcs)
             var have=parseFloat(s.qty)||0;
             return {id:id,name:it.name,matched:true,need:r3(need),have:r3(have),unit:s.unit||'',short:have+0.0005<need};
         });
