@@ -1704,11 +1704,22 @@ function openMonthDetails(id, name, qty) {
 
 function onLedgerYearChange() { renderMonthGrid(); }
 
+/* Reliable "now": PC clocks (old Windows 7 PCs) can be wrong -> use Firebase server time when available */
+window.__srvOff = 0;
+window.__srvNow = function(){ return new Date(Date.now() + (window.__srvOff || 0)); };
+try {
+    (window._rootRef || firebase.database().ref.bind(firebase.database()))('.info/serverTimeOffset').on('value', function(sn){
+        window.__srvOff = Number(sn.val()) || 0;
+        var m = document.getElementById('monthPickerModal');
+        if (m && m.style.display !== 'none' && document.getElementById('ledgerYearSelect') && document.getElementById('ledgerYearSelect').value) { try { renderMonthGrid(); } catch(e){} }
+    });
+} catch(e) {}
+
 function populateYearSelect() {
     const yearSel = document.getElementById('ledgerYearSelect');
     if (!yearSel) return;
     const startYear = 2026;
-    const currentYear = new Date().getFullYear();
+    const currentYear = window.__srvNow().getFullYear();
     yearSel.innerHTML = "";
     for (let y = startYear; y <= currentYear; y++) {
         const opt = document.createElement('option');
@@ -1724,8 +1735,9 @@ function renderMonthGrid() {
     const grid = document.getElementById('monthGrid');
     grid.innerHTML = "";
     const selectedYear = parseInt(document.getElementById('ledgerYearSelect').value);
-    const thisYear = new Date().getFullYear();
-    const thisMonth = new Date().getMonth();
+    const _nowD = window.__srvNow();
+    const thisYear = _nowD.getFullYear();
+    const thisMonth = _nowD.getMonth();
 
     months.forEach((m, index) => {
         const btn = document.createElement('button');
@@ -1747,6 +1759,11 @@ function renderMonthGrid() {
                     btn.style.cssText = "padding:15px; border-radius:12px; border:1px solid var(--border); background:var(--panel); color:var(--text-dim); font-weight:700; cursor:not-allowed; opacity:0.45;";
                 }
             });
+        }
+        if (selectedYear === thisYear && index === thisMonth) {
+            // current month: enabled + clear green border
+            btn.disabled = false;
+            btn.style.cssText += "opacity:1; cursor:pointer; border:3px solid #16a34a; box-shadow:0 0 0 2px rgba(22,163,74,.18);";
         }
         if (!isFuture) btn.onclick = () => { if (!btn.disabled) openLedgerOptimized(m, index); };
         grid.appendChild(btn);
@@ -9032,7 +9049,10 @@ html body .stock-card:not(.list-mode) > .card-body{flex:1 1 auto !important;heig
         document.body.appendChild(m);
         document.getElementById('rsEc').onclick=closeEdit;
     }
-    function closeEdit(){ var m=document.getElementById('rsEditM'); if(m) m.remove(); sess=null; }
+    function closeEdit(){
+        var m=document.getElementById('rsEditM'); if(m) m.remove(); sess=null;
+        try{ if(ovEl && ovEl.style.display!=='none' && tab==='batch') renderBatches(); }catch(e){}   // live list refresh, no page reload
+    }
     function plan(l,nb){
         var B=Number(l.batches)||0, ratio=B>0?(B-nb)/B:0;   // >0 : restore, <0 : extra deduction
         return { ratio:ratio, items:(l.items||[]).filter(function(i){ return i&&i.matched&&(Number(i.qty)||0)>0; }).map(function(i){ return {id:i.id||'',name:i.name,qty:r3((Number(i.qty)||0)*ratio),unit:i.unit||''}; }), out:r3((Number(l.output)||0)*ratio) };
@@ -9075,7 +9095,7 @@ html body .stock-card:not(.list-mode) > .card-body{flex:1 1 auto !important;heig
         saveBtn.onclick=async function(){
             var nb=del?0:parseFloat(inp.value); if(!prev()) return;
             saveBtn.disabled=true; saveBtn.textContent='Working...';
-            try{ await applyMod(k,nb,sess,del); closeEdit(); }
+            try{ await applyMod(k,nb,sess,del); closeEdit(); try{ renderBatches(); render(); }catch(e){} }
             catch(err){ saveBtn.disabled=false; saveBtn.textContent=del?'DELETE':'SAVE'; alert(String(err&&err.message||err)); }
         };
     }
@@ -9108,6 +9128,7 @@ html body .stock-card:not(.list-mode) > .card-body{flex:1 1 auto !important;heig
         }
         if(del){
             await db.ref('recipe/production_log/'+k).remove();
+            try{ delete logs[k]; renderBatches(); }catch(e){}   // item leaves the list immediately
             var left=Object.keys(logs).some(function(kk){ var o=logs[kk]; return kk!==k && o && _n(o.recipe)===_n(L.recipe) && (Number(o.batches)||0)>0; });
             if(!left){
                 var fs=(await db.ref('finished_goods').once('value')).val()||{};
