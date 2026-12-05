@@ -6089,8 +6089,18 @@ function ashCloseShare(){
     UNITS.forEach(function(n){ var s=nm(n), k=s.toLowerCase(); if(s&&!seen[k]){ seen[k]=1; out.push(s); } });
     return out;
   }
+  /* chain heal: "1 Tray = 30 Gram" followed by "1 Pcs = 50 Gram" means Tray -> 30 Pcs -> 50 g */
+  function healLv(lv){
+    lv=arr(lv).map(function(l){ return l?{f:l.f,q:l.q,t:l.t}:l; });
+    for(var i=0;i<lv.length-1;i++){
+      var a=lv[i], b=lv[i+1]; if(!a||!b) continue;
+      var af=nm(a.f).toLowerCase(), at=nm(a.t).toLowerCase(), bf=nm(b.f).toLowerCase(), bt=nm(b.t).toLowerCase();
+      if(at==='gram' && bt==='gram' && af && bf && af!==bf && bf!=='gram' && bf!=='kg' && af!=='gram' && af!=='kg') a.t=b.f;
+    }
+    return lv;
+  }
   function gramsMap(lv){
-    var m={gram:1,kg:1000}; lv=arr(lv);
+    var m={gram:1,kg:1000}; lv=healLv(lv);
     for(var n=0;n<=lv.length;n++){
       lv.forEach(function(l){
         if(!l) return; var f=nm(l.f).toLowerCase(), t=nm(l.t).toLowerCase(), q=parseFloat(l.q);
@@ -6149,7 +6159,7 @@ function ashCloseShare(){
   window.ucLoad=function(){
     cur=document.getElementById('ucItem').value;
     var e=cur&&UC[fk(cur)];
-    levels=e&&arr(e.levels).length?arr(e.levels).map(function(l){ return {f:l.f,q:l.q,t:l.t}; }):blank();
+    levels=e&&arr(e.levels).length?healLv(e.levels):blank();
     ucRender(); document.getElementById('ucMsg').textContent='';
   };
   function opt(sel){ return unitNames().map(function(u){ return '<option value="'+esc(u)+'"'+(u.toLowerCase()===nm(sel).toLowerCase()?' selected':'')+'>'+esc(u)+'</option>'; }).join(''); }
@@ -6161,7 +6171,15 @@ function ashCloseShare(){
     document.getElementById('ucLevels').innerHTML=h; ucPrev();
   }
   window.ucLv=function(i,k,v){ if(levels[i]){ levels[i][k]=v; ucPrev(); } };
-  window.ucAddLevel=function(){ var last=levels[levels.length-1], f=last&&nm(last.t).toLowerCase()!=='gram'?last.t:(unitNames()[2]||'Pieces'); levels.push({f:f,q:'',t:'Gram'}); ucRender(); };
+  window.ucAddLevel=function(){
+    var last=levels[levels.length-1], f;
+    if(last && nm(last.t).toLowerCase()!=='gram') f=last.t;
+    else {
+      var lf=last?nm(last.f).toLowerCase():'', un=unitNames().slice(2).filter(function(u){ return nm(u).toLowerCase()!==lf; });
+      f=un[0]||'Pieces';
+      if(last) last.t=f;      /* chain: previous level now converts into the new unit */
+    }
+    levels.push({f:f,q:'',t:'Gram'}); ucRender(); };
   window.ucDelLevel=function(i){ levels.splice(i,1); if(!levels.length) levels=blank(); ucRender(); };
   function ucPrev(){
     var m=gramsMap(levels), seen={}, h='';
