@@ -2123,6 +2123,7 @@ let stock = [];
 let _stockSig = '';
 let _legacyHint = {};
 function ashInvToStock(inv) {
+    const _rates = window.__curRates || (function () { try { return JSON.parse(localStorage.getItem('ASH_CUR') || '{}') || {}; } catch (e) { return {}; } })();
     const DIRECT = {g:1, gm:1, gms:1, gram:1, grams:1, ml:1, mls:1};
     const BIG = {kg:1, kgs:1, kilo:1, kilogram:1, l:1, ltr:1, lt:1, litre:1, liter:1, litres:1, liters:1};
     const SMALL = {pcs:1, pc:1, piece:1, pieces:1, nos:1, no:1, unit:1, units:1, dozen:1, box:1, pack:1, tray:1};
@@ -2139,15 +2140,29 @@ function ashInvToStock(inv) {
         else if (BIG[u]) base = 1000;
         else base = Number(hint.base) > 0 ? Number(hint.base) : 1000;
         let price = parseFloat(x.price) || 0;
+        const rawPrice = price;
+        const curCode = String(x.cur || 'OMR').trim().toUpperCase();
+        const rate = (_rates[curCode] > 0) ? _rates[curCode] : 1;             // Manage > Currency: 1 unit = rate OMR
+        if (price > 0) price = price * rate;
         if (!(price > 0) && hint.price > 0) price = Number(hint.price);   // inventory me price blank ho to purani rate sirf padhne ke liye
-        out.push({ name: String(x.name), price: price, base: base, total: base, img: x.img || '', unit: x.unit || '', invId: id });
+        let cbase = base;                                                  // price kis quantity (grams) ka hai
+        const rq = parseFloat(x.refQty) || 0;
+        if (rq > 0) {
+            const ru = String(x.refUnit || '').trim().toLowerCase();
+            let mul = DIRECT[ru] ? 1 : (BIG[ru] ? 1000 : 0);
+            if (!mul) { try { mul = window.ucGramsPerUnit ? ucGramsPerUnit(x.name, x.refUnit) : 0; } catch (e) { mul = 0; } }
+            cbase = rq * (mul || 1);
+        }
+        out.push({ name: String(x.name), price: price, base: base, cbase: cbase, total: base, img: x.img || '', unit: x.unit || '', invId: id,
+                   rawPrice: rawPrice, cur: curCode, rate: rate, refQty: rq, refUnit: x.refUnit || '' });
     });
     out.sort(function (a, b) { return a.name.localeCompare(b.name); });
     return out;
 }
 function ashApplyInventory(inv) {
+    window.__lastInv = inv;
     const next = ashInvToStock(inv);
-    const sig = next.map(function (s) { return s.name + '|' + s.price + '|' + s.base; }).join(';');
+    const sig = next.map(function (s) { return s.name + '|' + s.price + '|' + s.base + '|' + (s.cbase || ''); }).join(';');
     stock = next;
     if (sig === _stockSig) return;           // sirf qty badli (sale/purchase) -> recipe screen ko mat chhedo
     _stockSig = sig;
@@ -3837,7 +3852,7 @@ function renderTable() {
         
         if(latestItem) {
             it.price = latestItem.price;
-            it.total = latestItem.base || latestItem.total || 1000;
+            it.total = latestItem.cbase || latestItem.base || latestItem.total || 1000;
         }
         try{ if(window.ucSyncItem) ucSyncItem(it); }catch(e){}
 
@@ -3852,6 +3867,7 @@ function renderTable() {
             <div style="padding-left: 6px; border-right: 1px solid #eee; overflow: hidden;">
                 <input type="text" value="${String(it.name).replace(/"/g,'&quot;')}" oninput="upd(${i},'name',this.value)" style="width: 100%; font-size: 12px; border:none; background:transparent; font-weight: 600; color: #2d3436; outline: none; height: 24px;">
                 <span class="ash-miss-tag" ${_missing ? '' : 'hidden'}>⚠ Missing in stock</span>
+                ${(latestItem && ((latestItem.cur && latestItem.cur !== 'OMR') || latestItem.refQty > 0)) ? `<span class="ash-cur-tag">${latestItem.rawPrice} ${latestItem.cur}${latestItem.refQty > 0 ? ' / ' + latestItem.refQty + ' ' + String(latestItem.refUnit).replace(/</g,'&lt;') : ''}</span>` : ''}
             </div>
             
             <input type="number" value="${it.price}" oninput="upd(${i},'price',this.value)" style="text-align: center; font-size: 11px; border:none; border-right: 1px solid #eee; background:transparent; outline: none; height: 24px; width: 100%;">
@@ -3922,7 +3938,7 @@ function calcTotal() {
     
     (r.items || []).forEach(it => {
         let stockItem = stock.find(s => s.name === it.name);
-        let currentBase = (stockItem && stockItem.base) ? stockItem.base : (it.total || 1000);
+        let currentBase = (stockItem && (stockItem.cbase || stockItem.base)) ? (stockItem.cbase || stockItem.base) : (it.total || 1000);
         recipeT += (it.price / currentBase) * it.used || 0;
     });
     
@@ -3952,7 +3968,7 @@ function showSuggest(q) {
     let fits = stock.filter(s => s.name.toLowerCase().includes(q.toLowerCase()));
     
     document.getElementById('suggestions').innerHTML = fits.map(f => {
-        let b = f.base || 1000; 
+        let b = f.cbase || f.base || 1000; 
         
         // onclick="addIng(...)" ko hum yahan handle karenge
         return `
@@ -4139,7 +4155,7 @@ function renderStock(searchQuery = "") {
                             ${(s.price || 0).toFixed(3)} OMR
                         </span>
                         <span style="margin: 0 6px; color: #cbd5e1; font-size: 10px;">•</span>
-                        <small style="color: #64748b; font-size: 11px; font-weight: 600;">${s.base || 1000}g</small>
+                        <small style="color: #64748b; font-size: 11px; font-weight: 600;">${s.cbase || s.base || 1000}g</small>
                     </div>
                 </div>
             </div>
@@ -5629,7 +5645,7 @@ function ashRenderPicker(q) {
         .filter(function (o) { return !q || String(o.s.name || '').toLowerCase().indexOf(q) !== -1; });
     if (!list.length) { box.innerHTML = '<div class="ash-pick-empty">Stock me koi item nahi mila</div>'; return; }
     box.innerHTML = list.map(function (o) {
-        var s = o.s, b = s.base || s.total || 1000, p = parseFloat(s.price) || 0;
+        var s = o.s, b = s.cbase || s.base || s.total || 1000, p = parseFloat(s.price) || 0;
         var nm = String(s.name).replace(/&/g, '&amp;').replace(/</g, '&lt;');
         return '<div class="ash-pick-item" onclick="ashPickStock(' + o.idx + ')"><span>' + nm + '</span><small>' + p.toFixed(3) + ' OMR / ' + b + 'g</small></div>';
     }).join('');
@@ -5637,7 +5653,7 @@ function ashRenderPicker(q) {
 function ashPickStock(idx) {
     var s = stock[idx];
     if (!s || ashPickRow === null || !recipes[activeIdx] || !recipes[activeIdx].items[ashPickRow]) { ashClosePicker(); return; }
-    var it = recipes[activeIdx].items[ashPickRow], b = parseFloat(s.base || s.total) || 1000;
+    var it = recipes[activeIdx].items[ashPickRow], b = parseFloat(s.cbase || s.base || s.total) || 1000;
     it.name = s.name;
     it.price = parseFloat(s.price) || 0;
     it.total = b;
@@ -6318,6 +6334,23 @@ function ashCloseShare(){
   }
   ['pointerdown','keydown'].forEach(function(t){ document.addEventListener(t,first,true); });
   if(isTop) window.addEventListener('message',function(e){ if(e.data&&e.data.type==='ASH_FS') enter(); });
+})();
+</script>
+
+<style id="cur-css">
+.ash-cur-tag{display:block;font-size:9px;font-weight:800;color:#0d9488;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+<script id="cur-js">
+(function(){
+  try{ window.__curRates=JSON.parse(localStorage.getItem('ASH_CUR')||'{}')||{}; }catch(e){ window.__curRates={}; }
+  try{
+    _rawDb.ref('branchData/'+window.BRANCH+'/currencies').on('value',function(sn){
+      var v=sn.val()||{}, m={OMR:1};
+      Object.keys(v).forEach(function(k){ var c=v[k]; if(c&&c.code){ var x=parseFloat(c.rate); if(x>0) m[String(c.code).trim().toUpperCase()]=x; } });
+      window.__curRates=m; try{ localStorage.setItem('ASH_CUR',JSON.stringify(m)); }catch(e){}
+      if(window.__lastInv){ try{ _stockSig=''; ashApplyInventory(window.__lastInv); }catch(e){} }
+    });
+  }catch(e){}
 })();
 </script>
 
