@@ -39,7 +39,7 @@
     @keyframes ashFadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
     </style>
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.0.0/css/all.min.css'">
 
 
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -983,7 +983,7 @@ from { transform: translateX(-50px) rotate(-90deg); opacity: 0; }
 }
 
 /* ===== LANDSCAPE / PC: compress DATA panel to fit, scroll as fallback ===== */
-@media (min-width: 600px) and (max-height: 760px) {
+@media (min-width: 600px) and (max-height: 439px), (min-width: 600px) and (max-width: 899px) and (max-height: 760px) {
     #sharePanel .share-box { display: block !important; overflow-y: auto !important; overflow-x: hidden !important; -webkit-overflow-scrolling: touch; }
     #sharePanel .share-box > div:first-child { position: sticky; top: 0; z-index: 20; }
     #sp-desktop-body { flex: none !important; height: auto !important; min-height: 0 !important; overflow: visible !important; }
@@ -1819,7 +1819,7 @@ html body .logo-circle,html body #main-logo-container{background:transparent !im
 
     
 <div id="inputModalOverlay" class="modal-overlay">
-    <div class="input-modal">
+    <div class="input-modal"><button type="button" class="ash-x ash-x-abs" aria-label="Close" title="Close" onclick="smartClose()"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg></button>
         <h3 id="inputModalTitle" style="text-align:center; margin-top:0; color:var(--primary);">Details</h3>
         
         <div class="img-pick-wrapper">
@@ -1866,10 +1866,7 @@ html body .logo-circle,html body #main-logo-container{background:transparent !im
 
 <div id="priceListPanel" class="panel">
     <div style="padding:1px; background:#07c1c1;">
-        <div class="stockpanel-nav">PRICE LIST
-        <span onclick="closePanel('priceListPanel')" style="cursor:pointer;"</span>
-      <i class="fas fa-times" style="font-size:30px; color:black;"></i>
-        </div>
+        <div class="stockpanel-nav"><span>PRICE LIST</span><button type="button" class="ash-x " aria-label="Close" title="Close" onclick="closePanel('priceListPanel')"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg></button></div>
     </div>
 
     <div id="plTopBar" style="padding: 4px 10px; background:#bef1f5; border-bottom:1px solid #eee; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -1928,7 +1925,7 @@ html body .logo-circle,html body #main-logo-container{background:transparent !im
 </div>
 
 <div id="priceModalOverlay" class="modal-overlay">
-    <div class="input-modal">
+    <div class="input-modal"><button type="button" class="ash-x ash-x-abs" aria-label="Close" title="Close" onclick="closePriceModal()"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg></button>
         <h3 style="text-align:center; margin-top:0; color:var(--primary);">Cake Price Entry</h3>
 
         <input type="hidden" id="plEditIdx" value="">
@@ -1953,7 +1950,7 @@ html body .logo-circle,html body #main-logo-container{background:transparent !im
 </div>
 
 <div id="priceImportOverlay" class="modal-overlay">
-    <div class="input-modal">
+    <div class="input-modal"><button type="button" class="ash-x ash-x-abs" aria-label="Close" title="Close" onclick="closeImportPriceModal()"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg></button>
         <h3 style="text-align:center; margin-top:0; color:var(--primary);">Import Price List</h3>
         <p style="text-align:center; font-size:11px; color:#94a3b8; margin-top:-8px;">Paste data below — one item per line<br>(Name, Qty, Price)</p>
 
@@ -1971,11 +1968,7 @@ Tiramisu Cake   8 inch   18" rows="10" style="width:100%; border-radius:22px; bo
   <div style="padding:1px; background:#07c1c1;
   ">
   
-    <div class="catpanel-nav">CATEGORIES <span onclick="closePanel('catPanel')"</span>
-  <i class="fas fa-times" style="font-size:30px;
-  color : black;
-  "></i>
-    </div>
+    <div class="catpanel-nav"><span>CATEGORIES</span><button type="button" class="ash-x " aria-label="Close" title="Close" onclick="closePanel('catPanel')"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg></button></div>
     </div>
     
     <div id="catPanelInputRow" style="padding: 4px 10px; background:#bef1f5; border-bottom:1px solid #eee; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -2014,12 +2007,7 @@ Tiramisu Cake   8 inch   18" rows="10" style="width:100%; border-radius:22px; bo
   ">
   
     <div class="editorpanel-nav">
-      <span id="activeTitle"></span> 
-    <span onclick="saveAndExit()"
-      </span>
-  <i class="fas fa-times" style="font-size:30px;
-  color : black;
-  "></i>
+      <span id="activeTitle"></span><button type="button" class="ash-x " aria-label="Close" title="Close" onclick="saveAndExit()"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg></button>
     </div>
       
       
@@ -2086,7 +2074,7 @@ Tiramisu Cake   8 inch   18" rows="10" style="width:100%; border-radius:22px; bo
 
 
 <div id="stockViewModal" class="modal-overlay" onclick="if(event.target === this) smartClose()">
-    <div class="input-modal" style="text-align:center; max-height: 90vh; overflow-y: auto; padding: 20px;">
+    <div class="input-modal" style="text-align:center; max-height: 90vh; overflow-y: auto; padding: 20px;"><button type="button" class="ash-x ash-x-abs" aria-label="Close" title="Close" onclick="smartClose()"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg></button>
         
         <div style="background: #f8f9fa; border-radius: 26px; overflow: hidden; margin-bottom: 15px;">
             <img id="stockViewImg" 
@@ -3146,7 +3134,7 @@ function showRecipeItems(idx) {
                 <div style="font-size:11px; color:rgba(255,255,255,0.8); font-weight:700; text-transform:uppercase; letter-spacing:1px;">Recipe</div>
             </div>
             <div id="closeBtnIcon" class="rcp-x" style="width:32px; height:32px; background:rgba(255,255,255,0.18); border-radius:22px; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;">
-                <i class="fas fa-times" style="font-size:22px; color:#fff;"></i>
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="color:#fff"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg>
             </div>
             <input type="number" id="recipeMultiplyInput" class="rcp-multi" value="1" step="0.1" min="0.1"
                 style="position:absolute; bottom:-14px; left:50%; transform:translateX(-50%); width:52px; text-align:center; padding:5px 2px; border-radius:22px; border:2px solid #0d9488; font-weight:800; font-size:13px; color:#1e293b; background:#fff; z-index:20; box-shadow:0 4px 10px rgba(0,0,0,0.2);">
@@ -4691,8 +4679,8 @@ function openSmartShare() {
             stockHtml += `<label class="sp-item-row" style="display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid #f1f1f1;cursor:pointer;">
                 <input type="checkbox" class="share-chk" data-type="stock" data-idx="${i}" onchange="updateButtonUI()" style="width:18px;height:18px;margin:0;flex-shrink:0;accent-color:#3b82f6;">
                 <div>
-                    <div style="font-size:14px;font-weight:500;color:#2D3436;">${s.name}</div>
-                    <div style="font-size:11px;color:#94a3b8;">Item-${i+1}</div>
+                    <div class="sp-item-name">${s.name}</div>
+                    <div class="sp-item-id">Item-${i+1}</div>
                 </div>
             </label>`;
         });
@@ -4705,8 +4693,8 @@ function openSmartShare() {
             recipeHtml += `<label class="sp-item-row" style="display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid #f1f1f1;cursor:pointer;">
                 <input type="checkbox" class="share-chk" data-type="recipe" data-idx="${i}" onchange="updateButtonUI()" style="width:18px;height:18px;margin:0;flex-shrink:0;accent-color:#e11d48;">
                 <div>
-                    <div style="font-size:14px;font-weight:500;color:#2D3436;">${r.name}</div>
-                    <div style="font-size:11px;color:#fb7185;">Recipe-${i+1}</div>
+                    <div class="sp-item-name">${r.name}</div>
+                    <div class="sp-item-id" style="color:#fb7185;">Recipe-${i+1}</div>
                 </div>
             </label>`;
         });
@@ -5147,8 +5135,7 @@ document.getElementById('ashDelOk').onclick = function () {
    <!-- STICKY DATA HEADER (mobile + desktop) -->
    <div style="padding:1px; background:#07c1c1; flex-shrink:0;">
     <div class="editorpanel-nav">
-    <span>DATA</span>
-    <i class="fas fa-times" style="font-size:30px; color:black; cursor:pointer;" onclick="document.getElementById('sharePanel').style.display='none'"></i>
+    <span>DATA</span><button type="button" class="ash-x " aria-label="Close" title="Close" onclick="ashCloseShare()"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg></button>
     </div>
    </div>
 
@@ -5832,7 +5819,7 @@ function ashPickStock(idx) {
 <script>
 /* Emoji -> Font Awesome icons (same library as Inventory: FA 6.0.0) */
 (function () {
-    var MAP = {"🗑": "trash-alt", "✅": "check-circle", "⚠": "exclamation-triangle", "↩": "undo", "➕": "plus", "📅": "calendar-alt", "✏": "pen", "⏳": "hourglass-half", "✕": "times", "🏦": "university", "💳": "credit-card", "💵": "money-bill-wave", "❌": "times-circle", "🎫": "ticket-alt", "📦": "box", "🔑": "key", "🔍": "search", "📊": "chart-bar", "📞": "phone", "📥": "file-import", "📤": "file-export", "🔒": "lock", "📜": "scroll", "🧾": "receipt", "🖼": "image", "📋": "clipboard-list", "⛔": "ban", "🔓": "unlock", "🏠": "home", "⚙": "cog", "📁": "folder-open", "📷": "camera", "🏪": "store", "🛠": "tools", "⬇": "download", "🖨": "print", "🏆": "trophy", "🖥": "desktop", "📈": "chart-line", "🔄": "sync-alt", "🕒": "clock", "➡": "arrow-right", "⬅": "arrow-left", "👁": "eye", "🛒": "shopping-cart", "🔐": "lock", "ℹ": "info-circle", "🌍": "globe-africa", "🎨": "palette", "💱": "exchange-alt", "🚪": "door-open", "💾": "save", "🗂": "layer-group"};
+    var MAP = {"🔗": "link", "🛡": "shield-alt", "👇": "arrow-down", "📱": "mobile-alt", "🚀": "rocket", "📖": "book-open", "🗑": "trash-alt", "✅": "check-circle", "⚠": "exclamation-triangle", "↩": "undo", "➕": "plus", "📅": "calendar-alt", "✏": "pen", "⏳": "hourglass-half", "✕": "times", "🏦": "university", "💳": "credit-card", "💵": "money-bill-wave", "❌": "times-circle", "🎫": "ticket-alt", "📦": "box", "🔑": "key", "🔍": "search", "📊": "chart-bar", "📞": "phone", "📥": "file-import", "📤": "file-export", "🔒": "lock", "📜": "scroll", "🧾": "receipt", "🖼": "image", "📋": "clipboard-list", "⛔": "ban", "🔓": "unlock", "🏠": "home", "⚙": "cog", "📁": "folder-open", "📷": "camera", "🏪": "store", "🛠": "tools", "⬇": "download", "🖨": "print", "🏆": "trophy", "🖥": "desktop", "📈": "chart-line", "🔄": "sync-alt", "🕒": "clock", "➡": "arrow-right", "⬅": "arrow-left", "👁": "eye", "🛒": "shopping-cart", "🔐": "lock", "ℹ": "info-circle", "🌍": "globe-africa", "🎨": "palette", "💱": "exchange-alt", "🚪": "door-open", "💾": "save", "🗂": "layer-group"};
     var keys = Object.keys(MAP).sort(function (a, b) { return b.length - a.length; });
     var RE = new RegExp('(' + keys.join('|') + ')\\uFE0F?', 'g');
     var SKIP = {SCRIPT:1, STYLE:1, TEXTAREA:1, OPTION:1, TITLE:1, INPUT:1, SELECT:1, NOSCRIPT:1};
@@ -5964,6 +5951,59 @@ function ashPickStock(idx) {
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',load); else load();
 })();
+</script>
+<style id="ash-pc-fix-v15">
+/* close (cross) button - SVG, no icon-font needed */
+.ash-x{display:flex;align-items:center;justify-content:center;width:40px;height:40px;min-width:40px;border:none;border-radius:50%;background:#fff;color:#111;cursor:pointer;padding:0;margin:0 0 0 auto;flex-shrink:0;box-shadow:0 1px 5px rgba(0,0,0,.28);-webkit-tap-highlight-color:transparent}
+.ash-x:hover{background:#ef4444;color:#fff}
+.ash-x:active{transform:scale(.92)}
+.ash-x svg{width:22px;height:22px;display:block}
+.catpanel-nav,.stockpanel-nav,.editorpanel-nav{padding-right:8px!important;padding-left:14px!important}
+.input-modal{position:relative}
+.ash-x-abs{position:absolute;top:8px;right:8px;z-index:6;width:36px;height:36px;min-width:36px}
+/* DATA panel - PC / big screen: top-to-bottom, large text, page scrolls */
+@media (min-width:900px) and (min-height:440px){
+ #sharePanel .share-box{display:block!important;overflow-y:auto!important;overflow-x:hidden!important;height:100%!important;max-height:100%!important;-webkit-overflow-scrolling:touch}
+ #sharePanel .share-box>div:first-child{position:sticky;top:0;z-index:30}
+ #sharePanel .editorpanel-nav{font-size:22px!important;font-weight:700;padding-top:8px!important;padding-bottom:8px!important}
+ #sp-desktop-topbar{display:flex!important;flex-wrap:wrap;padding:12px 20px!important;gap:12px!important}
+ #sp-desktop-topbar>div{font-size:15px!important;padding:8px 16px!important}
+ #sp-title-desktop{font-size:20px!important;letter-spacing:2px!important}
+ #sp-desktop-body{display:block!important;overflow:visible!important;flex:none!important;height:auto!important;min-height:0!important}
+ #sp-sidebar{display:flex!important;flex-direction:row!important;flex-wrap:wrap;width:auto!important;min-width:0!important;border-right:none!important;border-bottom:2px solid #b2e8e8;padding:14px 20px!important;gap:12px!important;align-items:stretch;overflow:visible!important}
+ #sharePanel .sp-sidebar-btn{width:auto!important;flex:1 1 170px;font-size:16px!important;padding:14px 12px!important}
+ #sp-sidebar>div[style*="dashed"]{flex:1 1 260px;margin:0!important;padding:10px!important}
+ #sp-sidebar>div[style*="dashed"] p{font-size:13px!important;margin:0 0 6px!important}
+ #sp-sidebar input[type="file"]{font-size:14px!important}
+ #sp-sidebar>div:last-child{display:flex!important;flex:1 1 100%;flex-direction:row!important;align-items:center;justify-content:center;gap:14px!important;margin-top:0!important;padding-top:0!important}
+ #sp-sidebar>div:last-child img{width:56px!important;height:56px!important;border-width:3px!important}
+ #sp-sidebar>div:last-child span{font-size:18px!important;text-align:left!important}
+ #sp-main-area{display:block!important;overflow:visible!important;min-height:0!important}
+ #sp-lists-row{display:flex!important;flex:none!important;height:55vh!important;min-height:340px;gap:0}
+ #sp-stock-col,#sp-recipe-col{padding:10px 16px!important;overflow-y:auto!important}
+ #sharePanel .sp-item-row{padding:12px 8px!important;gap:14px!important}
+ #sharePanel .sp-item-row input[type="checkbox"]{width:22px!important;height:22px!important}
+ #sharePanel .sp-item-name{font-size:18px!important;font-weight:600!important;line-height:1.25}
+ #sharePanel .sp-item-id{font-size:14px!important}
+ #sp-bottom-bar{display:flex!important;padding:18px 20px!important;gap:20px!important;align-items:flex-start!important}
+ #sp-bottom-right{width:380px!important;min-width:300px!important}
+ #sp-bottom-left,#sp-bottom-right{gap:10px!important}
+ #sp-bottom-bar button{font-size:16px!important;padding:14px!important}
+ #sp-bottom-bar p{font-size:17px!important;margin:0 0 6px!important}
+ #shareCodeOutputDesktop{height:80px!important;font-size:14px!important;padding:10px 12px!important}
+ #shareRestoreInputDesktop{height:100px!important;font-size:15px!important;padding:10px 12px!important}
+}
+@media (min-width:900px) and (min-height:440px) and (max-width:1100px){
+ #sp-bottom-bar{flex-direction:column!important}
+ #sp-bottom-left,#sp-bottom-right{width:100%!important}
+}
+</style>
+<script id="ash-pc-fix-v15-js">
+function ashCloseShare(){
+  var p=document.getElementById('sharePanel');
+  if(history.state&&history.state.panel==='sharePanel'){history.back();return;}
+  if(p)p.style.display='none';
+}
 </script>
 </body>
 </html>
