@@ -7391,7 +7391,7 @@ async function runSalesExport() {
             var n=_n(p.name);
             if(recLoaded && !recNames[n]) return;   // v20: deleted recipe = not for sale
             var _bq=Math.floor(Number(p.bundleQty))||1, _pc=Object.prototype.hasOwnProperty.call(fq,n)?fq[n]:(Object.prototype.hasOwnProperty.call(fa,_an(p.name))?fa[_an(p.name)]:0);   // Ready Stock = single source of truth for POS qty
-            out[k]={catId:rpCatId(p.cat),name:p.name,qty:String(_bq>1?Math.floor(_pc/_bq):_pc),bq:_bq,price:p.price,unit:p.unit||'Pcs',img:p.img||'',by:'Recipe'};
+            out[k]={catId:rpCatId(p.cat),name:p.name,qty:String(_bq>1?Math.floor(_pc/_bq):_pc),pcs:Math.round(_pc*1000)/1000,bq:_bq,price:p.price,unit:p.unit||'Pcs',img:p.img||'',by:'Recipe'};
         });
         return out;
     }

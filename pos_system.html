@@ -1194,6 +1194,13 @@ body { width: 100%; }
     if(m){ h=+m[1]; mi=+m[2]; s=+(m[3]||0); if(m[4]){ var pm=/p/i.test(m[4]); if(pm&&h<12) h+=12; if(!pm&&h===12) h=0; } }
     return new Date(+p[0],(+p[1]||1)-1,+p[2]||1,h,mi,s).getTime();
   }
+  /* Ready Stock pieces shown as-is on POS (bundle items keep selling/deducting in bundles) */
+  window.__pcsOf=function(i){
+    if(!i) return 0;
+    if(i.pcs===undefined||i.pcs===null||i._ss===undefined||i._ss===null||isNaN(Number(i.pcs))) return (i.stock===null||i.stock===undefined)?0:i.stock;
+    var b=Math.floor(Number(i.bq)); if(!(b>1)) b=1;
+    return Math.round((Number(i.pcs)+(Number(i.stock)-Number(i._ss))*b)*1000)/1000;
+  };
   window.__bqOf=function(i){
     var b=Math.floor(Number(i&&i.bq)); if(b>1) return b;
     var nm=String(i&&i.name||'').trim().toLowerCase(), mb=0;
@@ -3176,7 +3183,7 @@ function closeReceiptModal() {
                     itemMedia = '';
                 }
                 let _nl = String(i.name || '').length, _nfs = _nl > 26 ? 'font-size:12px;' : (_nl > 16 ? 'font-size:13.5px;' : '');
-                d.innerHTML = `${itemMedia}<span class="cat-badge">${i.cat}</span><b class="pc-nm" style="${_nfs}">${i.name}</b><b class="pc-pr" style="color:var(--a)">${i.price.toFixed(cdec())}</b>${(localStorage.getItem('asb_show_home_qty') === '1' && i.stock !== null && i.stock !== undefined) ? `<br><small style="color:#bad500;font-weight:700;">Item Qty: ${i.stock}</small>` : ''}`; 
+                d.innerHTML = `${itemMedia}<span class="cat-badge">${i.cat}</span><b class="pc-nm" style="${_nfs}">${i.name}</b><b class="pc-pr" style="color:var(--a)">${i.price.toFixed(cdec())}</b>${(localStorage.getItem('asb_show_home_qty') === '1' && i.stock !== null && i.stock !== undefined) ? `<br><small style="color:#bad500;font-weight:700;">Item Qty: ${window.__pcsOf(i)}</small>` : ''}`; 
                 d.onclick = () => { if(isMulti){ selSet.has(i.id) ? selSet.delete(i.id) : selSet.add(i.id); updateBar(); render(); } else if (window.__manageMode) { openItemManage(i); } else addToCart(i); }; 
                 c.appendChild(d); 
             }); 
@@ -3499,7 +3506,7 @@ function updateCartUI(rebuildList = true) {
                 ${i.photo ? `<img src="${i.photo}" style="width:46px;height:46px;object-fit:cover;border-radius:10px;flex-shrink:0;">` : `<div style="width:46px;height:46px;border-radius:10px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">🧁</div>`}
                 <div style="flex:1; min-width:0;">
                     <div style="font-weight:800; font-size:13px; color:#1e293b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${i.name}</div>
-                    <div style="font-size:11px; color:#64748b;">${i.cat} • Qty: ${(i.stock===null || i.stock===undefined) ? 0 : i.stock}</div>
+                    <div style="font-size:11px; color:#64748b;">${i.cat} • Qty: ${window.__pcsOf(i)}</div>
                 </div>
                 <button onclick="requestPwThenRun(()=>openEditQtyModal(${i.id}))" style="background:#eff6ff; color:#1d4ed8; border:none; width:34px; height:34px; border-radius:9px; font-size:14px; cursor:pointer; flex-shrink:0;">✏️</button>
                 <button onclick="requestPwThenRun(()=>deleteItemFromManage(${i.id}))" style="background:#fef2f2; color:#b91c1c; border:none; width:34px; height:34px; border-radius:9px; font-size:14px; cursor:pointer; flex-shrink:0;">🗑️</button>
@@ -6447,6 +6454,7 @@ input[type="checkbox"] { accent-color: #0d9488; }
             } else {
                 m.stock = qty;
                 last[id] = qty;
+                var _pcv = parseFloat(s.pcs); if (isFinite(_pcv)) { m.pcs = _pcv; m._ss = qty; } else { m.pcs = null; m._ss = null; }
             }
             // Photo sync: Inventory = source of truth; sirf Inventory me photo na ho to POS ki photo Inventory ko bheji jati hai
             var sImg = s.img || '';
