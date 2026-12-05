@@ -607,6 +607,15 @@ body { background: var(--bg); }
   scroll-behavior: auto !important;
 }
 </style>
+<style id="no-focus-ring-v27">
+/* No square focus ring / tap highlight on click (same behaviour as POS system) */
+*{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+*:focus,*:focus-visible,button:focus,button:focus-visible,a:focus,a:focus-visible,[tabindex]:focus,[onclick]:focus,summary:focus,label:focus{outline:none!important}
+button::-moz-focus-inner,input::-moz-focus-inner{border:0}
+input:focus,select:focus,textarea:focus{outline:none!important;border-color:var(--accent,#0d9488)}
+/* click feedback animation (does not touch transforms, so no layout jumps) */
+button:active,[onclick]:active,.btn-main:active{filter:brightness(.92)}
+</style>
 </head>
 <body>
 <div id="splash"><div class="splash-stage"><i class="splash-ring"></i><i class="splash-ring r2"></i><img class="splash-logo" src="icon-192.png" alt="ASH BAKES" width="110" height="110"></div><div class="splash-name">ASH BAKES</div><div class="splash-bar"><i></i></div></div>
@@ -1850,7 +1859,7 @@ async function syncDailyOpeningStock(itemId, monthKey, dayNum, _depth) {
         const year = monthKey.split('-')[0];
         const monthIdx = parseInt(monthKey.split('-')[1]) - 1;
         // Aaj ke baad ke din (future) ka opening carry karne ki zaroorat nahi - yahin ruk jao
-        { const _t = new Date(); const _lim = new Date(_t.getFullYear(), _t.getMonth(), _t.getDate());
+        { const _t = window.__srvNow(); const _lim = new Date(_t.getFullYear(), _t.getMonth(), _t.getDate());
           if (new Date(parseInt(year), monthIdx, parseInt(dayNum)) >= _lim) return; }
         
         const currentDaySnap = await db.ref(`inventory_history/${itemId}/${monthKey}/${dayNum}`).once('value');
@@ -1965,7 +1974,7 @@ function computeMonthTotalsMemory(monthData, daysInMonth) {
 }
 
 async function openLedgerOptimized(monthName, monthIdx) {
-    const year = parseInt(document.getElementById('ledgerYearSelect').value) || new Date().getFullYear();
+    const year = parseInt(document.getElementById('ledgerYearSelect').value) || window.__srvNow().getFullYear();
     const cacheKey = `${currentSelectedId}_${year}_${monthIdx}`;
     
     document.getElementById('ledgerTitle').innerText = `${currentSelectedItem} - ${monthName} ${year}`;
@@ -1998,9 +2007,9 @@ async function openLedgerOptimized(monthName, monthIdx) {
     const rolloverOpening = computeMonthClosingStockSync(allHistory, prevYear, prevMonthIdx);
 
     const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
-    const todayDate = new Date().getDate();
-    const currentMonthIdx = new Date().getMonth();
-    const currentRealYear = new Date().getFullYear();
+    const todayDate = window.__srvNow().getDate();
+    const currentMonthIdx = window.__srvNow().getMonth();
+    const currentRealYear = window.__srvNow().getFullYear();
     
     const { totalOut, totalIn, totalWaste } = computeMonthTotalsMemory(historyData, daysInMonth);
     
@@ -2108,7 +2117,7 @@ async function reduceOutwardHistory(itemId, amount){
     amount = parseFloat(amount) || 0;
     if (amount <= 0) return 0;
     let left = amount;
-    const now = new Date();
+    const now = window.__srvNow();
     for (let back = 0; back < 3 && left > 0.0001; back++) {
         const d = new Date(now.getFullYear(), now.getMonth() - back, 1);
         const mk = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
@@ -2141,7 +2150,7 @@ async function reconcileLedgerWithStock(itemId){
         const stockQty = parseFloat(qSnap.val()) || 0;
         const all = await loadItemHistoryBatch(itemId);
         if (!all || !Object.keys(all).length) return false;
-        const now = new Date(), y = now.getFullYear(), mi = now.getMonth();
+        const now = window.__srvNow(), y = now.getFullYear(), mi = now.getMonth();
         const closing = computeMonthClosingStockSync(all, y, mi);
         const diff = parseFloat((stockQty - closing).toFixed(2));
         if (Math.abs(diff) < 0.01) return false;
@@ -2207,7 +2216,7 @@ function openLogin() { /* login ab POS System se hota hai */ }
 
 // --- 3. AUTO-LOGOUT & WELCOME LOGIC (JAB APP REFRESH HO) ---
 function updateCurrentDate() {
-    const today = new Date();
+    const today = window.__srvNow();
     const options = { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' };
     const dateStr = today.toLocaleDateString('en-US', options);
     const dateElem = document.getElementById('currentDateDisplay');
@@ -2322,7 +2331,7 @@ async function addStock() {
             // 0.00 until someone later edits the quantity.
             const newItemId = newRef.key;
             const startQty = parseFloat(q) || 0;
-            const now = new Date();
+            const now = window.__srvNow();
             const year = now.getFullYear();
             const month = String(now.getMonth() + 1).padStart(2, '0');
             const day = String(now.getDate());
@@ -3517,7 +3526,7 @@ async function processStockPurchase() {
     const currentQty = parseFloat(opt.getAttribute('data-qty'));
     const newQty = (currentQty + addQty).toFixed(2);
 
-    const now = new Date();
+    const now = window.__srvNow();
     const year = now.getFullYear();
     const month = String(now.getMonth() + 1).padStart(2, '0');
     const day = String(now.getDate());
@@ -3936,7 +3945,7 @@ async function processStockWaste() {
     }
 
     const newQty = (currentQty - wasteQty).toFixed(2);
-    const now = new Date();
+    const now = window.__srvNow();
     const year = now.getFullYear();
     const month = String(now.getMonth() + 1).padStart(2, '0');
     const day = String(now.getDate());
@@ -4218,7 +4227,7 @@ async function processStockShare() {
 
     const newQty = (currentQty - sendQty).toFixed(2);
 
-    const now = new Date();
+    const now = window.__srvNow();
     const year = now.getFullYear();
     const month = String(now.getMonth() + 1).padStart(2, '0');
     const day = String(now.getDate());
@@ -4830,7 +4839,7 @@ function deleteItem(id, name) {
     }).then(async (result) => {
         if (result.isConfirmed) {
             try {
-                const now = new Date();
+                const now = window.__srvNow();
                 const year = now.getFullYear();
                 const month = String(now.getMonth() + 1).padStart(2, '0');
                 const monthKey = `${year}-${month}`;
@@ -7560,7 +7569,7 @@ async function runSalesExport() {
             time:new Date().toLocaleString()
         });
         reply({type:'POS_LINK',localId:d.localId,invId:r.key});
-        var now=new Date(), mk=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'), day=String(now.getDate());
+        var now=window.__srvNow(), mk=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'), day=String(now.getDate());
         db.ref('inventory_history/'+r.key+'/'+mk+'/'+day).update({opening:0,manualQty:0,inward:0,outward:0,waste:0});
     }
     var reconTimers={};
@@ -7571,7 +7580,7 @@ async function runSalesExport() {
     function posHistory(id, reason, hd){
         if(!hd||!isFinite(hd)) return;
         if((reason==='sale'||reason==='production') && hd>0){ try{ reduceOutwardHistory(id,hd); }catch(e){} return; }
-        var now=new Date(), mk=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'), day=String(now.getDate());
+        var now=window.__srvNow(), mk=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'), day=String(now.getDate());
         db.ref('inventory_history/'+id+'/'+mk+'/'+day).transaction(function(c){
             c=c||{};
             c.inward=parseFloat(c.inward)||0; c.outward=parseFloat(c.outward)||0; c.waste=parseFloat(c.waste)||0;
