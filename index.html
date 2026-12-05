@@ -8184,7 +8184,7 @@ async function readHist(id, fromMk){
 
 /* In-memory carryover: day ka Current -> agle din ka Opening (sirf aaj se pehle ke din), manualQty anchor ko chhodta hai */
 function carry(hist, mk, day, upd){
-    var t=new Date(), lim=new Date(t.getFullYear(), t.getMonth(), t.getDate());
+    var t=window.__srvNow(), lim=new Date(t.getFullYear(), t.getMonth(), t.getDate());
     for(var guard=0; guard<1100; guard++){
         var y=parseInt(mk.split('-')[0],10), mi=parseInt(mk.split('-')[1],10)-1;
         if(new Date(y,mi,day) >= lim) return;
