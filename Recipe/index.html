@@ -6134,7 +6134,18 @@ function ashCloseShare(){
     var row=document.querySelectorAll('#ingredientList .row-item')[i]; if(!row) return;
     var sel=row.querySelector('.uc-u'), q=row.querySelector('.uc-q'), out=row.querySelector('.uc-o'), inf=info(it); if(!sel||!q||!inf) return;
     var u=sel.value;
-    if(!u){ delete it.uUnit; delete it.uQty; q.value=''; out.textContent=''; return; }
+    if(!u){
+      /* Unit = Gram: typed Qty is grams itself (field must accept numbers, not clear them) */
+      if(w==='q'){
+        var gv=parseFloat(q.value); delete it.uUnit; delete it.uQty;
+        if(isNaN(gv)){ return; }
+        it.used=r3(gv); out.textContent='= '+it.used+' g';
+        var inp0=row.querySelectorAll('input[type=number]'); if(inp0[2]) inp0[2].value=it.used;
+        window.__ucProg=true; try{ upd(i,'used',it.used); }finally{ window.__ucProg=false; }
+        return;
+      }
+      delete it.uUnit; delete it.uQty; q.value=''; out.textContent=''; return;
+    }
     if(w==='u' && q.value==='') q.value=1;
     if(q.value==='') return;
     var qty=parseFloat(q.value)||0, g=r3(qty*inf.m[u.toLowerCase()]);
