@@ -1764,6 +1764,14 @@ html body .logo-circle,html body #main-logo-container{background:transparent !im
         " onmousedown="this.style.background='rgba(184,134,11,0.1)'" onmouseup="this.style.background='transparent'">
             PRICE LIST <i class="fas fa-tag" style="font-size:15px; color:#b8860b;"></i>
         </button>
+        <button onclick="closeHamburgerMenu(); openUnitConverter();" style="
+            width:100%; padding:13px 26px; background:transparent; border:none;
+            color:#8a6d1f; font-size:15px; font-weight:700; text-align:left;
+            cursor:pointer; display:flex; align-items:center; justify-content:space-between;
+            letter-spacing:0.3px; transition: background 0.2s;
+        " onmousedown="this.style.background='rgba(184,134,11,0.1)'" onmouseup="this.style.background='transparent'">
+            UNIT CONVERTER <i class="fas fa-exchange-alt" style="font-size:15px; color:#b8860b;"></i>
+        </button>
         <button onclick="closeHamburgerMenu(); openInputModal('recipe');" style="
             width:100%; padding:13px 26px; background:transparent; border:none;
             color:#8a6d1f; font-size:15px; font-weight:700; text-align:left;
@@ -3831,6 +3839,7 @@ function renderTable() {
             it.price = latestItem.price;
             it.total = latestItem.base || latestItem.total || 1000;
         }
+        try{ if(window.ucSyncItem) ucSyncItem(it); }catch(e){}
 
         const _missing = !latestItem;
         html += `
@@ -3854,6 +3863,7 @@ function renderTable() {
             <div style="text-align: right; padding-right: 5px;">
                 <b style="font-size: 11px; color: #00D2D3;">${((it.price / it.total) * it.used || 0).toFixed(3)}</b>
             </div>
+            ${(window.ucRowHtml ? ucRowHtml(it, i) : '')}
         </div>`;
     });
 
@@ -3885,6 +3895,7 @@ function initDragLogic() {
 
 function upd(i, k, v) { 
     let recipe = recipes[activeIdx];
+    if (k === 'used' && !window.__ucProg) { const _ux = recipe.items[i]; if (_ux && _ux.uUnit) { delete _ux.uUnit; delete _ux.uQty; try { ucRefreshRow(i); } catch (e) {} } }
     recipe.items[i][k] = (k === 'name') ? v : parseFloat(v) || 0; 
 
     let item = recipe.items[i];
@@ -6005,5 +6016,202 @@ function ashCloseShare(){
   if(p)p.style.display='none';
 }
 </script>
+<!-- ===== UNIT CONVERTER (synced with Inventory > Manage Units) ===== -->
+<style id="uc-css">
+#ucPanel .uc-card{background:#fff;border:2px solid #07c1c1;border-radius:22px;padding:14px;margin:0 0 12px}
+#ucPanel .uc-h{font-size:12px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:.5px;margin:0 0 8px}
+#ucPanel input,#ucPanel select{font-family:inherit;font-size:15px;border:2px solid #07c1c1;border-radius:16px;padding:10px 12px;background:#e6fbfd;color:#1e293b;outline:none;box-sizing:border-box;min-width:0}
+#ucPanel .uc-lv{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:10px;border:1.5px dashed #07c1c1;border-radius:18px;background:#f8fdfe}
+#ucPanel .uc-lv select{flex:1 1 120px}
+#ucPanel .uc-lv input{flex:0 0 96px;width:96px;text-align:center}
+#ucPanel .uc-lv b{font-size:16px;color:#0f172a}
+#ucPanel .uc-btn{border:none;border-radius:22px;padding:12px 18px;font-weight:800;font-size:14px;cursor:pointer;color:#fff}
+#ucPanel .uc-del{border:none;background:#fee2e2;color:#ef4444;border-radius:50%;width:36px;height:36px;font-size:16px;font-weight:800;cursor:pointer;flex:0 0 36px;display:flex;align-items:center;justify-content:center;padding:0}
+#ucPanel .uc-prev div{padding:7px 12px;margin:0 0 6px;background:#ecfeff;border-radius:14px;font-weight:700;color:#0f766e;font-size:14px}
+#ucPanel .uc-prev div.w{background:#fef3c7;color:#b45309}
+#ucPanel .uc-chip{display:inline-block;margin:0 6px 6px 0;padding:7px 12px;border-radius:16px;background:#e6fbfd;border:1.5px solid #07c1c1;font-weight:700;font-size:13px;color:#0f766e;cursor:pointer}
+.uc-row{grid-column:1/-1;display:flex;align-items:center;gap:6px;padding:5px 4px 2px 30px;font-size:11px;color:#475569;font-weight:700}
+.uc-row input{width:64px;text-align:center;font-size:12px;border:1.5px solid #07c1c1;border-radius:12px;padding:4px;background:#fff;outline:none}
+.uc-row select{font-size:12px;border:1.5px solid #07c1c1;border-radius:12px;padding:4px;background:#fff;outline:none;max-width:130px}
+.uc-row .uc-o{color:#0d9488;font-weight:800}
+@media (min-width:768px){ #ucPanel .uc-wrap{max-width:820px;margin:0 auto;width:100%} #ucPanel input,#ucPanel select{font-size:17px} }
+</style>
+<div id="ucPanel" class="panel">
+  <div style="padding:1px; background:#07c1c1; flex-shrink:0;">
+    <div class="catpanel-nav">UNIT CONVERTER
+      <span onclick="closePanel('ucPanel')" role="button" aria-label="Close" style="cursor:pointer;width:42px;height:42px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.2);flex-shrink:0;">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3L17 17M17 3L3 17" stroke="#0f172a" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
+      </span>
+    </div>
+  </div>
+  <div class="panel-content" style="overflow-y:auto; flex:1; padding:12px 14px 40px;">
+   <div class="uc-wrap">
+    <div class="uc-card">
+      <p class="uc-h">1. Item chuno</p>
+      <input type="text" id="ucSearch" placeholder="Search item..." oninput="ucFilter()" style="width:100%;margin-bottom:8px;">
+      <select id="ucItem" onchange="ucLoad()" style="width:100%;"></select>
+    </div>
+    <div class="uc-card">
+      <p class="uc-h">2. Conversion levels (Manage Units se)</p>
+      <div style="font-size:12px;color:#64748b;margin:-4px 0 10px;">Example: 1 Tray = 30 Pieces, phir 1 Pieces = 50 Gram</div>
+      <div id="ucLevels"></div>
+      <button type="button" class="uc-btn" style="background:#0ea5e9;width:100%;" onclick="ucAddLevel()">+ ADD LEVEL</button>
+    </div>
+    <div class="uc-card">
+      <p class="uc-h">Result</p>
+      <div id="ucPrev" class="uc-prev"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:12px;">
+      <button type="button" class="uc-btn" style="background:#0d9488;flex:2;" onclick="ucSave()">SAVE</button>
+      <button type="button" class="uc-btn" style="background:#ef4444;flex:1;" onclick="ucClear()">CLEAR</button>
+    </div>
+    <div id="ucMsg" style="font-weight:800;font-size:13px;min-height:18px;margin-bottom:10px;"></div>
+    <div class="uc-card" id="ucSavedBox" style="display:none;">
+      <p class="uc-h">Saved converters</p>
+      <div id="ucSaved"></div>
+    </div>
+   </div>
+  </div>
+</div>
+<script id="uc-js">
+(function(){
+  var UC={}, UNITS=[], LS='ASH_UC', LU='ASH_UNITS', cur='', levels=[];
+  try{ UC=JSON.parse(localStorage.getItem(LS)||'{}')||{}; }catch(e){ UC={}; }
+  try{ UNITS=JSON.parse(localStorage.getItem(LU)||'[]')||[]; }catch(e){ UNITS=[]; }
+  function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function nm(x){ return String(x==null?'':x).replace(/\s+/g,' ').trim(); }
+  function fk(n){ return nm(n).toLowerCase().replace(/[.#$\[\]\/]/g,'_'); }
+  function r3(n){ return Math.round((Number(n)||0)*1000)/1000; }
+  function arr(v){ return Array.isArray(v)?v:(v&&typeof v==='object'?Object.keys(v).map(function(k){return v[k];}):[]); }
+  function unitNames(){
+    var out=['Gram','Kg'], seen={gram:1,kg:1,g:1};
+    UNITS.forEach(function(n){ var s=nm(n), k=s.toLowerCase(); if(s&&!seen[k]){ seen[k]=1; out.push(s); } });
+    return out;
+  }
+  function gramsMap(lv){
+    var m={gram:1,kg:1000}; lv=arr(lv);
+    for(var n=0;n<=lv.length;n++){
+      lv.forEach(function(l){
+        if(!l) return; var f=nm(l.f).toLowerCase(), t=nm(l.t).toLowerCase(), q=parseFloat(l.q);
+        if(!f||!t||!(q>0)||f===t) return;
+        if(m[t]!==undefined && m[f]===undefined) m[f]=q*m[t];
+      });
+    }
+    return m;
+  }
+  function info(it){
+    if(!it) return null; var e=UC[fk(it.name)]; if(!e) return null;
+    var lv=arr(e.levels), m=gramsMap(lv), list=[], seen={gram:1};
+    lv.forEach(function(l){ if(!l) return; [l.f,l.t].forEach(function(u){ var s=nm(u), k=s.toLowerCase(); if(s&&!seen[k]&&m[k]!==undefined){ seen[k]=1; list.push(s); } }); });
+    return list.length?{m:m,units:list}:null;
+  }
+  /* ---------- recipe table hooks ---------- */
+  window.ucSyncItem=function(it){
+    if(!it||!it.uUnit) return; var i=info(it), g=i&&i.m[nm(it.uUnit).toLowerCase()];
+    if(g===undefined){ delete it.uUnit; delete it.uQty; return; }
+    it.used=r3((parseFloat(it.uQty)||0)*g);
+  };
+  window.ucRowHtml=function(it,i){
+    var inf=info(it); if(!inf) return '';
+    var opts='<option value="">Gram</option>'+inf.units.map(function(u){ return '<option value="'+esc(u)+'"'+(nm(it.uUnit).toLowerCase()===u.toLowerCase()?' selected':'')+'>'+esc(u)+'</option>'; }).join('');
+    var on=it.uUnit&&inf.m[nm(it.uUnit).toLowerCase()]!==undefined;
+    return '<div class="uc-row"><span>Unit</span><select class="uc-u" onchange="ucRowChange('+i+',\'u\')">'+opts+'</select><span>Qty</span><input type="number" class="uc-q" value="'+(on?esc(it.uQty):'')+'" oninput="ucRowChange('+i+',\'q\')"><span class="uc-o">'+(on?'= '+r3(it.used)+' g':'')+'</span></div>';
+  };
+  window.ucRowChange=function(i,w){
+    var r=recipes[activeIdx], it=r&&r.items[i]; if(!it) return;
+    var row=document.querySelectorAll('#ingredientList .row-item')[i]; if(!row) return;
+    var sel=row.querySelector('.uc-u'), q=row.querySelector('.uc-q'), out=row.querySelector('.uc-o'), inf=info(it); if(!sel||!q||!inf) return;
+    var u=sel.value;
+    if(!u){ delete it.uUnit; delete it.uQty; q.value=''; out.textContent=''; return; }
+    if(w==='u' && q.value==='') q.value=1;
+    if(q.value==='') return;
+    var qty=parseFloat(q.value)||0, g=r3(qty*inf.m[u.toLowerCase()]);
+    it.uUnit=u; it.uQty=qty; it.used=g; out.textContent='= '+g+' g';
+    var inp=row.querySelectorAll('input[type=number]'); if(inp[2]) inp[2].value=g;
+    window.__ucProg=true; try{ upd(i,'used',g); }finally{ window.__ucProg=false; }
+  };
+  window.ucRefreshRow=function(i){
+    var row=document.querySelectorAll('#ingredientList .row-item')[i]; if(!row) return;
+    var s=row.querySelector('.uc-u'), q=row.querySelector('.uc-q'), o=row.querySelector('.uc-o');
+    if(s) s.value=''; if(q) q.value=''; if(o) o.textContent='';
+  };
+  /* ---------- converter panel ---------- */
+  function names(){ var s=(typeof stock!=='undefined'&&stock)?stock:[]; return s.map(function(x){ return nm(x.name); }).filter(Boolean).sort(function(a,b){ return a.localeCompare(b); }); }
+  window.ucFilter=function(){
+    var q=nm(document.getElementById('ucSearch').value).toLowerCase(), sel=document.getElementById('ucItem'), keep=sel.value;
+    var list=names().filter(function(n){ return !q||n.toLowerCase().indexOf(q)!==-1; });
+    sel.innerHTML=list.length?list.map(function(n){ return '<option value="'+esc(n)+'"'+(n===keep?' selected':'')+'>'+esc(n)+(UC[fk(n)]?'  \u2713':'')+'</option>'; }).join(''):'<option value="">Item nahi mila</option>';
+    ucLoad();
+  };
+  function blank(){ var u=unitNames()[2]||'Pieces'; return [{f:u,q:'',t:'Gram'}]; }
+  window.ucLoad=function(){
+    cur=document.getElementById('ucItem').value;
+    var e=cur&&UC[fk(cur)];
+    levels=e&&arr(e.levels).length?arr(e.levels).map(function(l){ return {f:l.f,q:l.q,t:l.t}; }):blank();
+    ucRender(); document.getElementById('ucMsg').textContent='';
+  };
+  function opt(sel){ return unitNames().map(function(u){ return '<option value="'+esc(u)+'"'+(u.toLowerCase()===nm(sel).toLowerCase()?' selected':'')+'>'+esc(u)+'</option>'; }).join(''); }
+  function ucRender(){
+    var h='';
+    levels.forEach(function(l,i){
+      h+='<div class="uc-lv"><b>1</b><select onchange="ucLv('+i+',\'f\',this.value)">'+opt(l.f)+'</select><b>=</b><input type="number" inputmode="decimal" placeholder="Qty" value="'+esc(l.q)+'" oninput="ucLv('+i+',\'q\',this.value)"><select onchange="ucLv('+i+',\'t\',this.value)">'+opt(l.t)+'</select>'+(levels.length>1?'<button type="button" class="uc-del" onclick="ucDelLevel('+i+')" aria-label="Delete level"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2L12 12M12 2L2 12" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button>':'')+'</div>';
+    });
+    document.getElementById('ucLevels').innerHTML=h; ucPrev();
+  }
+  window.ucLv=function(i,k,v){ if(levels[i]){ levels[i][k]=v; ucPrev(); } };
+  window.ucAddLevel=function(){ var last=levels[levels.length-1], f=last&&nm(last.t).toLowerCase()!=='gram'?last.t:(unitNames()[2]||'Pieces'); levels.push({f:f,q:'',t:'Gram'}); ucRender(); };
+  window.ucDelLevel=function(i){ levels.splice(i,1); if(!levels.length) levels=blank(); ucRender(); };
+  function ucPrev(){
+    var m=gramsMap(levels), seen={}, h='';
+    levels.forEach(function(l){
+      var f=nm(l.f), k=f.toLowerCase(); if(!f||seen[k]||k==='gram') return; seen[k]=1;
+      h+=m[k]!==undefined?'<div>1 '+esc(f)+' = '+r3(m[k])+' g</div>':'<div class="w">\u26A0 '+esc(f)+': Gram tak chain poori nahi / Qty khali</div>';
+    });
+    document.getElementById('ucPrev').innerHTML=h||'<div class="w">Koi conversion set nahi</div>';
+  }
+  function saved(){
+    var keys=Object.keys(UC).filter(function(k){ return UC[k]&&UC[k].name; });
+    document.getElementById('ucSavedBox').style.display=keys.length?'block':'none';
+    document.getElementById('ucSaved').innerHTML=keys.map(function(k){ return '<span class="uc-chip" onclick="ucPick(\''+esc(String(UC[k].name).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')">'+esc(UC[k].name)+'</span>'; }).join('');
+  }
+  window.ucPick=function(n){ document.getElementById('ucSearch').value=''; ucFilter(); document.getElementById('ucItem').value=n; ucLoad(); };
+  function persist(){ try{ localStorage.setItem(LS,JSON.stringify(UC)); }catch(e){} }
+  window.ucSave=function(){
+    var msg=document.getElementById('ucMsg'); if(!cur){ msg.style.color='#ef4444'; msg.textContent='Pehle item chuno'; return; }
+    var m=gramsMap(levels), clean=[], bad=false;
+    levels.forEach(function(l){
+      var f=nm(l.f), t=nm(l.t), q=parseFloat(l.q);
+      if(!f||!t||!(q>0)||f.toLowerCase()===t.toLowerCase()||m[f.toLowerCase()]===undefined){ bad=true; return; }
+      clean.push({f:f,q:q,t:t});
+    });
+    if(bad||!clean.length){ msg.style.color='#ef4444'; msg.textContent='Har level me Qty bharo aur chain Gram par khatam karo'; return; }
+    var k=fk(cur); UC[k]={name:cur,levels:clean}; persist();
+    try{ db.ref('unit_converter/'+k).set(UC[k]); }catch(e){}
+    ucFilter2(); msg.style.color='#0d9488'; msg.textContent='Saved \u2713';
+  };
+  window.ucClear=function(){
+    if(!cur) return; var k=fk(cur); delete UC[k]; persist();
+    try{ db.ref('unit_converter/'+k).remove(); }catch(e){}
+    ucFilter2(); var msg=document.getElementById('ucMsg'); msg.style.color='#0d9488'; msg.textContent='Cleared';
+  };
+  function ucFilter2(){ var s=document.getElementById('ucItem'), keep=s.value; ucFilter(); s.value=keep; saved(); }
+  window.openUnitConverter=function(){
+    openPanel('ucPanel'); document.getElementById('ucSearch').value=''; ucFilter(); saved();
+  };
+  function liveRefresh(){
+    try{ var p=document.getElementById('ucPanel'); if(p&&p.style.display==='flex'){ var keep=document.getElementById('ucItem').value; ucFilter(); document.getElementById('ucItem').value=keep; saved(); } }catch(e){}
+    try{
+      var ep=document.getElementById('editorPanel'), ae=document.activeElement;
+      if(ep&&ep.style.display==='flex'&&activeIdx!==null&&!(ae&&ae.closest&&ae.closest('#ingredientList'))) renderTable();
+    }catch(e){}
+  }
+  try{ _rawDb.ref('branchData/'+window.BRANCH+'/units').on('value',function(sn){
+    var v=sn.val()||{}; UNITS=Object.keys(v).map(function(k){ return v[k]&&v[k].name; }).filter(Boolean);
+    try{ localStorage.setItem(LU,JSON.stringify(UNITS)); }catch(e){} liveRefresh();
+  }); }catch(e){}
+  try{ db.ref('unit_converter').on('value',function(sn){ UC=sn.val()||{}; persist(); liveRefresh(); }); }catch(e){}
+})();
+</script>
+
 </body>
 </html>
