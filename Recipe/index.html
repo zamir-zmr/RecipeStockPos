@@ -5749,7 +5749,8 @@ function ashPickStock(idx) {
   function itemsOf(r){
     return (r.items || []).filter(function(it){ return Number(it.used) > 0; }).map(function(it){
       var s = (typeof stock !== 'undefined' && Array.isArray(stock)) ? stock.find(function(x){ return x && nm(x.name) === nm(it.name); }) : null;
-      return { name: it.name, used: Number(it.used) || 0, unit: String(it.unit || '').trim(), base: (s && s.base) ? Number(s.base) : (Number(it.total) || 1) };
+      var _gpu = 0; try { _gpu = (s && window.ucGramsPerUnit) ? ucGramsPerUnit(it.name, s.unit) : 0; } catch(e) {}
+      return { name: it.name, used: Number(it.used) || 0, unit: String(it.unit || '').trim(), base: (s && s.base) ? Number(s.base) : (Number(it.total) || 1), gpu: _gpu };
     });
   }
   function closeModal(){ var m = document.getElementById('ashProdModal'); if (m) m.remove(); }
@@ -6106,6 +6107,7 @@ function ashCloseShare(){
     return list.length?{m:m,units:list}:null;
   }
   /* ---------- recipe table hooks ---------- */
+  window.ucGramsPerUnit=function(name,unit){ var e=UC[fk(name)]; if(!e||!unit) return 0; var g=gramsMap(e.levels)[nm(unit).toLowerCase()]; return g>0?g:0; };
   window.ucSyncItem=function(it){
     if(!it||!it.uUnit) return; var i=info(it), g=i&&i.m[nm(it.uUnit).toLowerCase()];
     if(g===undefined){ delete it.uUnit; delete it.uQty; return; }
