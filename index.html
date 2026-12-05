@@ -970,10 +970,17 @@ const _origOpenSharePanel = typeof openSharePanel === 'function' ? openSharePane
     </div>
 
   
-    <!-- Row 1: Item Name | Price | Unit (Pcs) -->
+    <!-- Row 1: Item Name | Price | Currency -->
     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:8px;">
         <input type="text" id="stockName" placeholder="Item Name" style="margin-bottom:0;">
         <input type="number" id="stockPrice" placeholder="Price" step="any" inputmode="decimal" style="margin-bottom:0;">
+        <select id="stockCur" title="Currency" style="padding:12px; margin-bottom:0; border-radius:12px; border:1px solid var(--border); background:var(--input-bg); color:var(--text-main); outline:none;"><option value="OMR">OMR</option></select>
+    </div>
+    <!-- Row 1b: Price is for (Base Qty | Base Unit) | Stock Unit -->
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:2px; font-size:10px; font-weight:700; color:var(--text-dim); text-transform:uppercase; letter-spacing:.4px;"><span>Price for (qty)</span><span>Base unit</span><span>Stock unit</span></div>
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:8px;">
+        <input type="number" id="stockRefQty" placeholder="e.g. 400" step="any" inputmode="decimal" style="margin-bottom:0;">
+        <select id="stockRefUnit" title="Base unit" style="padding:12px; margin-bottom:0; border-radius:12px; border:1px solid var(--border); background:var(--input-bg); color:var(--text-main); outline:none;"><option value="Gram">Gram</option></select>
         <select id="itemUnit" style="padding:12px; margin-bottom:0; border-radius:12px; border:1px solid var(--border); background:var(--input-bg); color:var(--text-main); outline:none;">
         </select>
     </div>
@@ -1110,6 +1117,24 @@ const _origOpenSharePanel = typeof openSharePanel === 'function' ? openSharePane
 </div>
 
 
+<div id="currencyModal" class="overlay" style="align-items: flex-start; background: var(--bg);">
+  <div class="modal" style="width: 100%; height: 100vh; max-width: none; border-radius: 0; padding: 20px; display: flex; flex-direction: column;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;">
+            <h3 style="margin:0; color:var(--text-main); font-size: 1.2rem;">Manage Currency</h3>
+            <i class="fas fa-times" onclick="closeModals()" style="cursor:pointer; color:var(--text-main);margin-right:12px;font-size: 30px;"></i>
+        </div>
+        <div style="background: var(--panel); padding: 15px; border-radius: 15px; border: 1px solid var(--border); margin-bottom: 20px; flex-shrink: 0;">
+            <label style="display: block; font-size: 11px; color: var(--text-dim); margin-bottom: 8px; font-weight: 600; text-transform: uppercase;">Add New Currency (1 unit = ? OMR)</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="text" id="curCodeInput" placeholder="Code (INR)" maxlength="6" style="flex:1 1 110px; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text-main); font-size: 14px; outline: none; text-transform: uppercase;">
+                <input type="number" id="curRateInput" placeholder="Rate in OMR" step="any" inputmode="decimal" style="flex:1 1 110px; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text-main); font-size: 14px; outline: none;">
+                <button onclick="addCurrency()" style="background: var(--teal); color: white; border: none; padding: 0 20px; min-height:44px; border-radius: 10px; cursor: pointer; font-weight: 600;">ADD</button>
+            </div>
+        </div>
+        <div id="currencyListContainer" style="flex: 1; overflow-y: auto; padding-bottom: 30px;"></div>
+  </div>
+</div>
+
 <div id="unitModal" class="overlay" style="align-items: flex-start; background: var(--bg);">
 
   <div class="modal" style="width: 100%; height: 100vh; max-width: none; border-radius: 0; padding: 20px; display: flex; flex-direction: column;">
@@ -1192,6 +1217,9 @@ const _origOpenSharePanel = typeof openSharePanel === 'function' ? openSharePane
             </button>
             <button onclick="openUnitManager();" style="display:flex; align-items:center; gap:12px; padding:16px; border-radius:14px; border:1px solid var(--border); background:var(--panel); color:var(--text-main); font-weight:700; font-size:15px; cursor:pointer; width:100%; box-sizing:border-box;">
                 <i class="fas fa-balance-scale" style="color:#00bac3; font-size:18px; width:20px;"></i> Units
+            </button>
+            <button onclick="openCurrencyManager();" style="display:flex; align-items:center; gap:12px; padding:16px; border-radius:14px; border:1px solid var(--border); background:var(--panel); color:var(--text-main); font-weight:700; font-size:15px; cursor:pointer; width:100%; box-sizing:border-box;">
+                <i class="fas fa-coins" style="color:#eab308; font-size:18px; width:20px;"></i> Currency
             </button>
             <button onclick="openCarManageModal();" style="display:flex; align-items:center; gap:12px; padding:16px; border-radius:14px; border:1px solid var(--border); background:var(--panel); color:var(--text-main); font-weight:700; font-size:15px; cursor:pointer; width:100%; box-sizing:border-box;">
                 <i class="fas fa-gas-pump" style="color:#f59e0b; font-size:18px; width:20px;"></i> Petrol
@@ -1322,8 +1350,16 @@ const _origOpenSharePanel = typeof openSharePanel === 'function' ? openSharePane
 
         <input type="text" id="editName" placeholder="Item Name" style="width:100%; margin-bottom:5px; padding:12px; border-radius:10px; border:1px solid var(--border);">
 
-<input type="number" id="editPrice" placeholder="Price" step="any" inputmode="decimal" style="width:100%; margin-bottom:5px; padding:12px; border-radius:10px; border:1px solid var(--border);">
-
+<div style="display:grid; grid-template-columns:1.4fr 1fr; gap:6px; margin-bottom:5px;">
+<input type="number" id="editPrice" placeholder="Price" step="any" inputmode="decimal" style="width:100%; margin:0; padding:12px; border-radius:10px; border:1px solid var(--border);">
+<select id="editCur" title="Currency" style="width:100%; margin:0; padding:12px; border-radius:10px; border:1px solid var(--border); background:var(--input-bg); color:var(--text-main);"><option value="OMR">OMR</option></select>
+</div>
+<div style="font-size:10px; font-weight:700; color:var(--text-dim); text-transform:uppercase; letter-spacing:.4px; margin:0 0 2px 2px;">Price for (base qty &amp; unit)</div>
+<div style="display:grid; grid-template-columns:1.4fr 1fr; gap:6px; margin-bottom:5px;">
+<input type="number" id="editRefQty" placeholder="e.g. 400" step="any" inputmode="decimal" style="width:100%; margin:0; padding:12px; border-radius:10px; border:1px solid var(--border);">
+<select id="editRefUnit" title="Base unit" style="width:100%; margin:0; padding:12px; border-radius:10px; border:1px solid var(--border); background:var(--input-bg); color:var(--text-main);"><option value="Gram">Gram</option></select>
+</div>
+<div style="font-size:10px; font-weight:700; color:var(--text-dim); text-transform:uppercase; letter-spacing:.4px; margin:0 0 2px 2px;">Stock unit</div>
 <select id="editItemUnit" style="width:100%; padding:12px;margin-bottom:5px; border-radius:10px; border:1px solid var(--border); background:var(--input-bg); color:var(--text-main);">
     </select>
 
@@ -1445,7 +1481,7 @@ const _origOpenSharePanel = typeof openSharePanel === 'function' ? openSharePane
     // ================= BROWSER HISTORY NAVIGATION SYSTEM =================
     let modalStack = [];
     let isInitialLoad = true;
-    const allModals = ['petrolPanel', 'unitModal', 'categoryModal', 'manageOptionsModal', 'carModal', 'cropModal', 'loginModal', 'editModal', 'deleteModal', 'monthPickerModal', 'ledgerModal', 'editWasteModal', 'editPetrolModal', 'editDistModal', 'editPurchaseModal', 'backupPanel', 'excelExportPanel'];
+    const allModals = ['petrolPanel', 'currencyModal', 'unitModal', 'categoryModal', 'manageOptionsModal', 'carModal', 'cropModal', 'loginModal', 'editModal', 'deleteModal', 'monthPickerModal', 'ledgerModal', 'editWasteModal', 'editPetrolModal', 'editDistModal', 'editPurchaseModal', 'backupPanel', 'excelExportPanel'];
     const sidePanels = ['petrolPanel', 'purchasedPanel', 'sharePanel', 'wastedPanel', 'backupPanel', 'excelExportPanel', 'salesExportPanel', 'reportPanel'];
     const editModals = ['editDistModal', 'editPurchaseModal', 'editWasteModal', 'editPetrolModal'];
 
@@ -2310,6 +2346,9 @@ async function addStock() {
     const n = document.getElementById('stockName').value.trim();
     const q = "0"; // Quantity ab Purchase se aayegi
     const price = parseFloat(document.getElementById('stockPrice').value) || 0;
+    const _cur = (document.getElementById('stockCur') || {}).value || 'OMR';
+    const _refQty = parseFloat((document.getElementById('stockRefQty') || {}).value) || 0;
+    const _refUnit = _refQty > 0 ? ((document.getElementById('stockRefUnit') || {}).value || 'Gram') : '';
     
     // YAHAN DHAYAN DEIN: Dropdown ki ID 'itemUnit' honi chahiye
     const unitDropdown = document.getElementById('itemUnit');
@@ -2321,6 +2360,9 @@ async function addStock() {
             name: n, 
             qty: q, 
             price: price,
+            cur: _cur,
+            refQty: _refQty,
+            refUnit: _refUnit,
             unit: u, // Ab yahan dropdown wali value hi jayegi
             img: finalImageData || "", 
             by: currentUser, 
@@ -2349,6 +2391,7 @@ async function addStock() {
 
             document.getElementById('stockName').value = ""; 
             document.getElementById('stockPrice').value = "";
+            if (document.getElementById('stockRefQty')) document.getElementById('stockRefQty').value = "";
             document.getElementById('fileName').innerText = "Add Photo";
             document.getElementById('addPreviewBox').style.display = 'none';
             document.getElementById('addImgPreview').src = "";
@@ -2391,6 +2434,16 @@ function openEdit(id, cId, name, qty, currentImg, currentUnit, currentPrice) {
         const v = ps.val();
         document.getElementById('editPrice').value = (v !== null && v !== undefined) ? v : '';
     });
+    try {
+        const _ec = document.getElementById('editCur'), _eq = document.getElementById('editRefQty'), _eu = document.getElementById('editRefUnit');
+        if (_ec) _ec.value = 'OMR'; if (_eq) _eq.value = ''; if (_eu) _eu.selectedIndex = 0;
+        db.ref('stocks/' + id).once('value').then(function(ss) {
+            const sv = ss.val() || {};
+            if (_ec && sv.cur) { if (![..._ec.options].some(o => o.value === sv.cur)) _ec.add(new Option(sv.cur, sv.cur)); _ec.value = sv.cur; }
+            if (_eq) _eq.value = (parseFloat(sv.refQty) > 0) ? sv.refQty : '';
+            if (_eu && sv.refUnit) { if (![..._eu.options].some(o => o.value === sv.refUnit)) _eu.add(new Option(sv.refUnit, sv.refUnit)); _eu.value = sv.refUnit; }
+        });
+    } catch (e) {}
     openModalWithHistory('editModal');
     
     document.getElementById('saveEditBtn').onclick = async function() {
@@ -2401,6 +2454,9 @@ function openEdit(id, cId, name, qty, currentImg, currentUnit, currentPrice) {
             catId: document.getElementById('editCatDropdown').value,
             name: document.getElementById('editName').value,
             price: newPrice,
+            cur: (document.getElementById('editCur') || {}).value || 'OMR',
+            refQty: parseFloat((document.getElementById('editRefQty') || {}).value) || 0,
+            refUnit: (parseFloat((document.getElementById('editRefQty') || {}).value) > 0) ? ((document.getElementById('editRefUnit') || {}).value || 'Gram') : '',
             unit: updatedUnit,
             by: currentUser,
             time: new Date().toLocaleString()
@@ -3269,6 +3325,86 @@ function filter() {
     if (isAdmin) cleanupInvalidStocks();
     
 
+
+// ===== Currency management (Manage > Currency) : 1 unit of currency = rate OMR =====
+let currencies = [];
+function curCodes() {
+    const out = ['OMR'];
+    currencies.forEach(c => { const k = String(c.code || '').trim().toUpperCase(); if (k && out.indexOf(k) === -1) out.push(k); });
+    return out;
+}
+function fillCurSelects() {
+    ['stockCur', 'editCur'].forEach(function(id) {
+        const el = document.getElementById(id); if (!el) return;
+        const keep = el.value, codes = curCodes();
+        if (keep && codes.indexOf(keep) === -1) codes.push(keep);
+        el.innerHTML = codes.map(c => `<option value="${c}">${c}</option>`).join('');
+        if (keep) el.value = keep;
+    });
+}
+db.ref("currencies").on("value", snap => {
+    const d = snap.val();
+    currencies = d ? Object.entries(d).map(([id, v]) => ({ id, ...v })) : [];
+    fillCurSelects();
+    const m = document.getElementById('currencyModal');
+    if (m && m.style.display === 'flex') renderCurrencyList();
+});
+function openCurrencyManager() {
+    if (!isAdmin) { showToast("Access Denied!🔒"); return; }
+    openModalWithHistory('currencyModal');
+    renderCurrencyList();
+}
+function renderCurrencyList() {
+    const box = document.getElementById('currencyListContainer'); if (!box) return;
+    const row = (code, rate, id, base) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:12px; background:rgba(255,255,255,0.05); border-radius:12px; margin-bottom:8px; border:1px solid var(--border);">
+            <div><span style="color:var(--text-main) !important; font-weight:700; font-size:15px;">${code}</span>
+            <span style="color:var(--text-dim); font-size:12px; margin-left:8px;">${base ? 'Base currency' : '1 ' + code + ' = ' + rate + ' OMR'}</span></div>
+            ${base ? '' : `<div style="display:flex; gap:15px;">
+                <i class="fas fa-edit" style="color:var(--accent); cursor:pointer;" onclick="editCurrency('${id}')"></i>
+                <i class="fas fa-trash-alt" style="color:var(--danger); cursor:pointer;" onclick="deleteCurrency('${id}')"></i>
+            </div>`}
+        </div>`;
+    box.innerHTML = row('OMR', 1, '', true) + currencies.filter(c => String(c.code || '').toUpperCase() !== 'OMR').map(c => row(String(c.code || '').toUpperCase(), c.rate, c.id, false)).join('');
+}
+function addCurrency() {
+    const code = document.getElementById('curCodeInput').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const rate = parseFloat(document.getElementById('curRateInput').value);
+    if (!code || !(rate > 0)) { Swal.fire({ title: "Error", text: "Enter currency code and a rate greater than 0", icon: "error" }); return; }
+    if (curCodes().indexOf(code) !== -1) { Swal.fire({ title: "Error", text: code + " already exists", icon: "error" }); return; }
+    db.ref("currencies").push({ code: code, rate: rate }).then(() => {
+        document.getElementById('curCodeInput').value = ''; document.getElementById('curRateInput').value = '';
+        showToast("Currency Added! ✅");
+    });
+}
+function editCurrency(id) {
+    const c = currencies.find(z => z.id === id); if (!c) return;
+    Swal.fire({
+        title: '<span style="font-size: 16px;">Edit Currency</span>',
+        html: `<input type="text" id="swal-cur-code" class="swal2-input" value="${c.code}" maxlength="6" style="width:85%; height:38px; margin:5px auto; border-radius:12px; border:2px solid #00bac3; background: var(--input-bg); color: var(--text-main); font-size:14px; text-align:center; text-transform:uppercase;">
+               <input type="number" id="swal-cur-rate" class="swal2-input" value="${c.rate}" step="any" placeholder="Rate in OMR" style="width:85%; height:38px; margin:5px auto; border-radius:12px; border:2px solid #00bac3; background: var(--input-bg); color: var(--text-main); font-size:14px; text-align:center;">`,
+        background: 'var(--panel)', color: 'var(--text-main)', confirmButtonText: 'UPDATE', confirmButtonColor: '#00bac3',
+        showCancelButton: true, width: '290px', customClass: { popup: 'cyan-border-popup' },
+        didOpen: () => { const k = document.querySelector('.swal2-container'); if (k) k.style.zIndex = "3000"; },
+        preConfirm: () => {
+            const code = document.getElementById('swal-cur-code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const rate = parseFloat(document.getElementById('swal-cur-rate').value);
+            if (!code || !(rate > 0)) { Swal.showValidationMessage('Code and rate (> 0) required'); return false; }
+            if (code !== String(c.code).toUpperCase() && curCodes().indexOf(code) !== -1) { Swal.showValidationMessage(code + ' already exists'); return false; }
+            return { code, rate };
+        }
+    }).then(res => { if (res.isConfirmed) db.ref("currencies/" + id).update(res.value).then(() => showToast("Currency Updated! ✅")); });
+}
+function deleteCurrency(id) {
+    const c = currencies.find(z => z.id === id); if (!c) return;
+    Swal.fire({
+        title: '<span style="font-size: 18px;">Delete Currency?</span>', text: `Do you want to delete "${c.code}"?`, icon: 'error', iconColor: 'var(--danger)',
+        showCancelButton: true, confirmButtonColor: 'var(--danger)', confirmButtonText: 'Yes, Delete', background: 'var(--panel)', color: 'var(--text-main)',
+        width: '280px', customClass: { popup: 'cyan-border-popup' },
+        didOpen: () => { const k = document.querySelector('.swal2-container'); if (k) k.style.zIndex = "3000"; }
+    }).then(res => { if (res.isConfirmed) db.ref("currencies/" + id).remove().then(() => showToast("Currency Deleted")); });
+}
+
 let units = []; // Global variable
 
 // Page load hote hi units fetch karna shuru kar dein
@@ -3295,6 +3431,16 @@ db.ref("units").on("value", snapshot => {
     if (editSel) {
         editSel.innerHTML = unitOptions || '<option value="">No Units</option>';
     }
+    
+    // 4b. Base-unit dropdowns (Add / Update Item): Gram + Manage Units
+    try {
+        const _ru = ['Gram'].concat(units.map(u => u.name).filter(n => String(n).trim().toLowerCase() !== 'gram'));
+        ['stockRefUnit', 'editRefUnit'].forEach(function(id) {
+            const el = document.getElementById(id); if (!el) return; const keep = el.value;
+            el.innerHTML = _ru.map(n => `<option value="${n}">${n}</option>`).join('');
+            if (keep && _ru.indexOf(keep) !== -1) el.value = keep;
+        });
+    } catch (e) {}
     
     // 5. Agar Unit Management ka Full Page Modal khula hai, toh list refresh karein
     const unitModal = document.getElementById('unitModal');
@@ -8127,7 +8273,7 @@ html,body{overscroll-behavior-y:none;overscroll-behavior-x:none}
 </script>
 <script id="scroll-recover-js">
 (function(){
-  var ids=['petrolPanel','unitModal','categoryModal','manageOptionsModal','carModal','cropModal','loginModal','editModal','deleteModal','monthPickerModal','ledgerModal','editWasteModal','editPetrolModal','editDistModal','editPurchaseModal','backupPanel','excelExportPanel'];
+  var ids=['petrolPanel','currencyModal','unitModal','categoryModal','manageOptionsModal','carModal','cropModal','loginModal','editModal','deleteModal','monthPickerModal','ledgerModal','editWasteModal','editPetrolModal','editDistModal','editPurchaseModal','backupPanel','excelExportPanel'];
   function anyOpen(){
     return ids.some(function(id){ var el=document.getElementById(id); return el && el.style.display && el.style.display!=='none'; })
       || ['purchasedPanel','sharePanel','wastedPanel','salesExportPanel','reportPanel'].some(function(id){ var el=document.getElementById(id); return el && el.style.display && el.style.display!=='none'; });
@@ -9380,7 +9526,7 @@ body.mode-rec, body.mode-rec *{transition:none !important;animation:none !import
 <style id="gnav-fix">body.panel-open #gNav{display:none !important}</style>
 <script id="gnav-fix-js">
 (function(){
-  var sel='.side-panel,#unitModal,#categoryModal,#manageOptionsModal,#logoManageModal,#carModal,#excelExportPanel,#salesExportPanel,#monthPickerModal,#ledgerModal,#petrolPanel,#purchasedPanel,#wastedPanel,#sharePanel,#backupPanel,#reportPanel';
+  var sel='.side-panel,#currencyModal,#unitModal,#categoryModal,#manageOptionsModal,#logoManageModal,#carModal,#excelExportPanel,#salesExportPanel,#monthPickerModal,#ledgerModal,#petrolPanel,#purchasedPanel,#wastedPanel,#sharePanel,#backupPanel,#reportPanel';
   var t=0;
   function chk(){
     var open=false, els=document.querySelectorAll(sel);
