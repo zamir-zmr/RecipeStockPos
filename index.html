@@ -977,11 +977,11 @@ const _origOpenSharePanel = typeof openSharePanel === 'function' ? openSharePane
         <select id="stockCur" title="Currency" style="padding:12px; margin-bottom:0; border-radius:12px; border:1px solid var(--border); background:var(--input-bg); color:var(--text-main); outline:none;"><option value="OMR">OMR</option></select>
     </div>
     <!-- Row 1b: Price is for (Base Qty | Base Unit) | Stock Unit -->
-    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:2px; font-size:10px; font-weight:700; color:var(--text-dim); text-transform:uppercase; letter-spacing:.4px;"><span>Price for (qty)</span><span>Base unit</span><span>Stock unit</span></div>
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:2px; font-size:10px; font-weight:700; color:var(--text-dim); text-transform:uppercase; letter-spacing:.4px;"><span>Price for (qty)</span><span>Base unit</span><span></span></div>
     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:8px;">
         <input type="number" id="stockRefQty" placeholder="e.g. 400" step="any" inputmode="decimal" style="margin-bottom:0;">
         <select id="stockRefUnit" title="Base unit" style="padding:12px; margin-bottom:0; border-radius:12px; border:1px solid var(--border); background:var(--input-bg); color:var(--text-main); outline:none;"><option value="Gram">Gram</option></select>
-        <select id="itemUnit" style="padding:12px; margin-bottom:0; border-radius:12px; border:1px solid var(--border); background:var(--input-bg); color:var(--text-main); outline:none;">
+        <select id="itemUnit" hidden style="display:none !important;padding:12px; margin-bottom:0; border-radius:12px; border:1px solid var(--border); background:var(--input-bg); color:var(--text-main); outline:none;">
         </select>
     </div>
 
@@ -1359,8 +1359,7 @@ const _origOpenSharePanel = typeof openSharePanel === 'function' ? openSharePane
 <input type="number" id="editRefQty" placeholder="e.g. 400" step="any" inputmode="decimal" style="width:100%; margin:0; padding:12px; border-radius:10px; border:1px solid var(--border);">
 <select id="editRefUnit" title="Base unit" style="width:100%; margin:0; padding:12px; border-radius:10px; border:1px solid var(--border); background:var(--input-bg); color:var(--text-main);"><option value="Gram">Gram</option></select>
 </div>
-<div style="font-size:10px; font-weight:700; color:var(--text-dim); text-transform:uppercase; letter-spacing:.4px; margin:0 0 2px 2px;">Stock unit</div>
-<select id="editItemUnit" style="width:100%; padding:12px;margin-bottom:5px; border-radius:10px; border:1px solid var(--border); background:var(--input-bg); color:var(--text-main);">
+<select id="editItemUnit" hidden style="display:none !important;width:100%; padding:12px;margin-bottom:5px; border-radius:10px; border:1px solid var(--border); background:var(--input-bg); color:var(--text-main);">
     </select>
 
 <select id="editCatDropdown" style="width:100%; margin-bottom:0px; padding:12px;margin-bottom:5px; border-radius:10px; border:1px solid var(--border);"></select>
@@ -2352,7 +2351,7 @@ async function addStock() {
     
     // YAHAN DHAYAN DEIN: Dropdown ki ID 'itemUnit' honi chahiye
     const unitDropdown = document.getElementById('itemUnit');
-    const u = unitDropdown ? unitDropdown.value : "Pcs"; 
+    const u = ((document.getElementById('stockRefUnit') || {}).value) || (unitDropdown ? unitDropdown.value : "Pcs"); 
     
     if(c && n) {
         db.ref("stocks").push({ 
