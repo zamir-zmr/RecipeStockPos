@@ -2920,7 +2920,31 @@ function refreshAllBranchDropdowns() {
     if (document.getElementById('branchFilter')) populateBranchSelect('branchFilter', 'All Customer');
 }
 
+/* Unit Converter -> show stock also in pieces (Tray = N Pcs from Manage Units / Unit Converter) */
+function ucPiecesLine(s){
+    try{
+        var d=window.__ucData||{}, k=String(s.name||'').replace(/\s+/g,' ').trim().toLowerCase().replace(/[.#$\[\]\/]/g,'_'), e=d[k];
+        if(!e||!e.levels) return '';
+        var lv=Array.isArray(e.levels)?e.levels:Object.keys(e.levels).map(function(i){return e.levels[i];});
+        var m={gram:1,kg:1000}, n, i;
+        for(n=0;n<=lv.length;n++) lv.forEach(function(l){
+            if(!l) return; var f=String(l.f||'').trim().toLowerCase(), t=String(l.t||'').trim().toLowerCase(), q=parseFloat(l.q);
+            if(!f||!t||!(q>0)||f===t) return; if(m[t]!==undefined && m[f]===undefined) m[f]=q*m[t];
+        });
+        var unit=String(s.unit||'Pcs').trim().toLowerCase(), gu=m[unit]; if(!(gu>0)) return '';
+        var best=null;
+        lv.forEach(function(l){ if(!l) return; [l.f,l.t].forEach(function(u){
+            var nu=String(u||'').trim(), kk=nu.toLowerCase(); if(!nu||kk==='gram'||kk==='kg'||kk===unit) return;
+            var g=m[kk]; if(g>0&&(best===null||g<best.g)) best={n:nu,g:g};
+        }); });
+        if(!best||!(best.g<gu)) return '';
+        var pcs=Math.round((parseFloat(s.qty)||0)*gu/best.g*10)/10;
+        return '= '+pcs+' '+best.n;
+    }catch(err){ return ''; }
+}
 function generateStockCardHtml(sId, s, cId) {
+    const _ucl = ucPiecesLine(s);
+    const _uclHtml = _ucl ? `<div style="font-size:11px; font-weight:700; color:var(--text-dim); line-height:1.15; white-space:nowrap;">${_ucl}</div>` : '';
     const displayUnit = s.unit ? s.unit : 'Pcs';
     const nameEscaped = s.name.replace(/'/g, "\\'");
     const searchAttr = s.name.toLowerCase(); 
@@ -2950,7 +2974,7 @@ function generateStockCardHtml(sId, s, cId) {
             <div style="flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 2px;">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                     <h4 style="margin:0; font-size:15px; color:var(--text-main); font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${s.name}</h4>
-                    <div style="color:${isLow ? '#e11d48' : 'var(--teal)'}; font-size:16px; font-weight:900;">${s.qty} <span style="font-size:11px; font-weight:600;">${displayUnit}</span></div>
+                    <div style="color:${isLow ? '#e11d48' : 'var(--teal)'}; font-size:16px; font-weight:900;">${s.qty} <span style="font-size:11px; font-weight:600;">${displayUnit}</span>${_uclHtml}</div>
                 </div>
                 <div style="font-size: 11px; color: var(--accent); font-weight: 700; text-transform: uppercase;"><i class="fas fa-tags" style="font-size:9px;"></i> ${catName}</div>
             </div>
@@ -2971,6 +2995,7 @@ function generateStockCardHtml(sId, s, cId) {
         <div class="card-body" style="padding: 6px 10px; height:30%; display: flex; flex-direction: column; justify-content: center; background:var(--card);">
             <h4 style="margin:0; font-size:12px; color:var(--text-main); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${s.name}</h4>
             <div style="color:${isLow ? '#e11d48' : 'var(--teal)'}; font-size:17px; font-weight:800;">${s.qty} ${displayUnit}</div>
+            ${_uclHtml}
         </div>
         <div class="manage-overlay" style="display: ${isManageMode ? 'flex' : 'none'}; position: absolute; inset: 0; background: rgba(0,0,0,0.12); align-items: center; justify-content: center; z-index: 10;">
             <div style="display: flex; gap: 12px;">
@@ -3026,6 +3051,7 @@ function _kpRenderSoon(){
             _kpRenderSoon();
         });
         db.ref("stocks").on("value", function(s){ _kpR.s=s.val(); _kpRenderSoon(); });
+        db.ref("recipe/unit_converter").on("value", function(s){ window.__ucData=s.val()||{}; _kpRenderSoon(); });
         db.ref("transfers").limitToLast(10).on("value", function(s){ _kpR.t=s.val(); _kpR.tl=true; _kpRenderSoon(); });
         return;
     }
