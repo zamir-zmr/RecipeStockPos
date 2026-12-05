@@ -7380,16 +7380,17 @@ async function runSalesExport() {
     var finCache={}, recNames={}, rpCache=null, recLoaded=false;   // v4: rpCache = recipe_products (POS ke liye, Inventory list me nahi)
     function _n(x){ return String(x==null?'':x).replace(/\s+/g,' ').trim().toLowerCase(); }
     function _fk(x){ return _n(x).replace(/[.#$\[\]\/]/g,'_'); }
+    function _an(x){ return String(x==null?'':x).toLowerCase().replace(/[^a-z0-9\u0900-\u097f\u0600-\u06ff]+/g,''); }
     function viewStocks(){
-        var fq={}, out={}, st=stocksCache||{};
-        Object.keys(finCache).forEach(function(k){ var f=finCache[k]; if(f&&f.name) fq[_n(f.name)]=parseFloat(f.qty)||0; });
+        var fq={}, fa={}, out={}, st=stocksCache||{};
+        Object.keys(finCache).forEach(function(k){ var f=finCache[k]; if(f&&f.name){ fq[_n(f.name)]=parseFloat(f.qty)||0; fa[_an(f.name)]=parseFloat(f.qty)||0; } });
         // v4: recipe products (Inventory list me nahi) sirf POS ko bheje jaate hain, qty = Ready Stock (finished_goods)
         var rp=rpCache||{};
         Object.keys(rp).forEach(function(k){
             var p=rp[k]; if(!p||!p.name||p.posHidden) return;
             var n=_n(p.name);
             if(recLoaded && !recNames[n]) return;   // v20: deleted recipe = not for sale
-            var _bq=Math.floor(Number(p.bundleQty))||1, _pc=Object.prototype.hasOwnProperty.call(fq,n)?fq[n]:0;
+            var _bq=Math.floor(Number(p.bundleQty))||1, _pc=Object.prototype.hasOwnProperty.call(fq,n)?fq[n]:(Object.prototype.hasOwnProperty.call(fa,_an(p.name))?fa[_an(p.name)]:0);   // Ready Stock = single source of truth for POS qty
             out[k]={catId:rpCatId(p.cat),name:p.name,qty:String(_bq>1?Math.floor(_pc/_bq):_pc),bq:_bq,price:p.price,unit:p.unit||'Pcs',img:p.img||'',by:'Recipe'};
         });
         return out;
@@ -7615,9 +7616,10 @@ async function runSalesExport() {
             var cid=findCatId(d.from); if(cid) db.ref('categories/'+cid).update({name:d.to});
         }
         if(d.type==='POS_DELETE_CAT' && d.name) posDeleteCat(d.name);
+        if(d.type==='INV_REQ'){ try{ _sendNow(); }catch(x){} }   // POS asks for a fresh Ready Stock qty sync
         if(d.type==='ITEM_INFO' && d.id){
             var _p=(rpCache||{})[d.id], _q=0;
-            if(_p){ var _nn=_n(_p.name); Object.keys(finCache).forEach(function(k){ if(finCache[k]&&_n(finCache[k].name)===_nn) _q=parseFloat(finCache[k].qty)||0; }); }
+            if(_p){ var _nn=_n(_p.name), _aa=_an(_p.name), _hit=false; Object.keys(finCache).forEach(function(k){ if(finCache[k]&&_n(finCache[k].name)===_nn){ _q=parseFloat(finCache[k].qty)||0; _hit=true; } }); if(!_hit) Object.keys(finCache).forEach(function(k){ if(finCache[k]&&_an(finCache[k].name)===_aa) _q=parseFloat(finCache[k].qty)||0; }); }
             reply({type:'ITEM_INFO_DATA',id:d.id,ok:!!_p,price:_p?_p.price:null,bundleQty:Math.floor(Number(_p&&_p.bundleQty))||1,pieces:Math.round(_q*1000)/1000,unit:(_p&&_p.unit)||'Pcs'});
         }
         if(d.type==='ITEM_SET' && d.id && (rpCache||{})[d.id]){
@@ -7634,6 +7636,7 @@ async function runSalesExport() {
                                 var _b=Math.floor(Number(s.bundleQty))||1; if(_b>1) _dl=_dl*_b;   // 1 unit sold = configured pieces
                 var n=_n(s.name), fk=null;
                 Object.keys(finCache).forEach(function(k){ if(finCache[k]&&_n(finCache[k].name)===n) fk=k; });
+                if(!fk){ var _a2=_an(s.name); Object.keys(finCache).forEach(function(k){ if(finCache[k]&&_an(finCache[k].name)===_a2) fk=k; }); }
                 if(!fk){ if(recNames[n]) fk=_fk(s.name); else return; }   // only finished goods are reduced by POS sales
                 db.ref('finished_goods/'+fk).transaction(function(cur){
                     cur=cur||{name:String(s.name),qty:0,unit:s.unit||'pcs'};
