@@ -6020,23 +6020,53 @@ function ashCloseShare(){
 </script>
 <!-- ===== UNIT CONVERTER (synced with Inventory > Manage Units) ===== -->
 <style id="uc-css">
-#ucPanel .uc-card{background:#fff;border:2px solid #07c1c1;border-radius:22px;padding:14px;margin:0 0 12px}
-#ucPanel .uc-h{font-size:12px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:.5px;margin:0 0 8px}
-#ucPanel input,#ucPanel select{font-family:inherit;font-size:15px;border:2px solid #07c1c1;border-radius:16px;padding:10px 12px;background:#e6fbfd;color:#1e293b;outline:none;box-sizing:border-box;min-width:0}
-#ucPanel .uc-lv{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:10px;border:1.5px dashed #07c1c1;border-radius:18px;background:#f8fdfe}
-#ucPanel .uc-lv select{flex:1 1 120px}
-#ucPanel .uc-lv input{flex:0 0 96px;width:96px;text-align:center}
-#ucPanel .uc-lv b{font-size:16px;color:#0f172a}
-#ucPanel .uc-btn{border:none;border-radius:22px;padding:12px 18px;font-weight:800;font-size:14px;cursor:pointer;color:#fff}
-#ucPanel .uc-del{border:none;background:#fee2e2;color:#ef4444;border-radius:50%;width:36px;height:36px;font-size:16px;font-weight:800;cursor:pointer;flex:0 0 36px;display:flex;align-items:center;justify-content:center;padding:0}
-#ucPanel .uc-prev div{padding:7px 12px;margin:0 0 6px;background:#ecfeff;border-radius:14px;font-weight:700;color:#0f766e;font-size:14px}
-#ucPanel .uc-prev div.w{background:#fef3c7;color:#b45309}
-#ucPanel .uc-chip{display:inline-block;margin:0 6px 6px 0;padding:7px 12px;border-radius:16px;background:#e6fbfd;border:1.5px solid #07c1c1;font-weight:700;font-size:13px;color:#0f766e;cursor:pointer}
+#ucPanel{--ucp:#0d9488;--ucb:#cfe9ee}
+#ucPanel .uc-wrap{max-width:1100px;margin:0 auto;width:100%}
+#ucPanel .uc-card{background:#fff;border:1.5px solid var(--ucb);border-radius:16px;padding:12px;margin:0 0 10px;box-shadow:0 2px 8px rgba(7,193,193,.08)}
+#ucPanel .uc-h{font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.6px;margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#ucPanel .uc-h em{font-style:normal;background:#e6fbfd;color:#0f766e;border-radius:10px;padding:1px 8px;font-size:11px}
+#ucPanel input,#ucPanel select{font-family:inherit;font-size:13px;height:36px;border:1.5px solid var(--ucb);border-radius:10px;padding:0 10px;background:#f8fdfe;color:#1e293b;outline:none;box-sizing:border-box;min-width:0;margin:0}
+#ucPanel input:focus,#ucPanel select:focus{border-color:var(--ucp);background:#fff}
+#ucPanel .uc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:230px;overflow-y:auto;padding:1px}
+#ucPanel .uc-sc{display:flex;align-items:center;gap:8px;padding:7px;border:1.5px solid var(--ucb);border-radius:12px;background:#fff;cursor:pointer;min-width:0;transition:border-color .15s,background .15s}
+#ucPanel .uc-sc:hover{border-color:var(--ucp)}
+#ucPanel .uc-sc.on{border-color:var(--ucp);background:#ecfdf9}
+#ucPanel .uc-th{width:38px;height:38px;border-radius:10px;background:#e6fbfd center/cover no-repeat;color:#0f766e;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;flex:0 0 38px;overflow:hidden}
+#ucPanel .uc-tx{min-width:0;display:flex;flex-direction:column;line-height:1.25}
+#ucPanel .uc-tx b{font-size:12.5px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ucPanel .uc-tx span{font-size:11px;color:#0d9488;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ucPanel .uc-main{display:block}
+#ucPanel .uc-sel{display:flex;gap:10px;align-items:center}
+#ucPanel .uc-ph{width:64px;height:64px;border-radius:14px;background:#e6fbfd center/cover no-repeat;border:1.5px solid var(--ucb);flex:0 0 64px;display:flex;align-items:center;justify-content:center;color:#0f766e;font-weight:800;font-size:22px;overflow:hidden}
+#ucPanel .uc-selctl{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+#ucPanel .uc-selctl input,#ucPanel .uc-selctl select{width:100%}
+#ucPanel .uc-lv{display:grid;grid-template-columns:auto minmax(70px,1fr) auto 64px minmax(70px,1fr) 30px;align-items:center;gap:6px;margin:0 0 8px;padding:8px;border:1.5px solid #e2f1f4;border-radius:12px;background:#f8fdfe}
+#ucPanel .uc-lv b{font-size:13px;color:#475569;font-weight:800}
+#ucPanel .uc-lv input{text-align:center;padding:0 4px}
+#ucPanel .uc-lv .uc-nodel{width:30px}
+#ucPanel .uc-del{border:none;background:#fee2e2;border-radius:8px;width:30px;height:30px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+#ucPanel .uc-sm{height:34px;border-radius:10px;padding:0 16px;font-weight:800;font-size:12.5px;letter-spacing:.3px;cursor:pointer;border:1.5px solid transparent;font-family:inherit}
+#ucPanel .uc-pri{background:var(--ucp);color:#fff}
+#ucPanel .uc-pri:hover{background:#0b7c72}
+#ucPanel .uc-ghost{background:#fff;color:#ef4444;border-color:#fecaca}
+#ucPanel .uc-ghost:hover{background:#fef2f2}
+#ucPanel .uc-mini{height:28px;border-radius:9px;padding:0 12px;font-weight:800;font-size:11.5px;cursor:pointer;background:#e6fbfd;color:#0f766e;border:1.5px solid var(--ucb);font-family:inherit}
+#ucPanel .uc-mini:hover{border-color:var(--ucp)}
+#ucPanel .uc-prev{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+#ucPanel .uc-prev div{padding:4px 10px;background:#ecfdf9;border:1px solid #b6efe4;border-radius:999px;font-weight:700;color:#0f766e;font-size:12px}
+#ucPanel .uc-prev div.w{background:#fef3c7;border-color:#fde68a;color:#b45309}
+#ucPanel .uc-actions{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+#ucPanel .uc-actions #ucMsg{margin-right:auto;font-weight:800;font-size:12px;min-height:0}
+@media (min-width:900px){
+  #ucPanel .uc-main{display:grid;grid-template-columns:minmax(280px,340px) 1fr;gap:12px;align-items:start}
+  #ucPanel .uc-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));max-height:250px}
+  #ucPanel .uc-lv{grid-template-columns:auto minmax(120px,1fr) auto 90px minmax(120px,1fr) 30px}
+  #ucPanel .uc-card{padding:14px}
+}
 .uc-row{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:0 4px 3px 30px;font-size:10px;line-height:1;color:#475569;font-weight:700}
 .uc-row input{width:52px;height:22px;margin:0;text-align:center;font-size:11px;border:1.5px solid #07c1c1;border-radius:11px;padding:0 4px;background:#fff;outline:none;box-sizing:border-box}
 .uc-row select{width:auto;height:22px;margin:0;font-size:11px;border:1.5px solid #07c1c1;border-radius:11px;padding:0 4px;background:#fff;outline:none;max-width:104px;box-sizing:border-box}
 .uc-row .uc-o{color:#0d9488;font-weight:800;font-size:11px;white-space:nowrap}
-@media (min-width:768px){ #ucPanel .uc-wrap{max-width:820px;margin:0 auto;width:100%} #ucPanel input,#ucPanel select{font-size:17px} }
 </style>
 <div id="ucPanel" class="panel">
   <div style="padding:1px; background:#07c1c1; flex-shrink:0;">
@@ -6048,29 +6078,32 @@ function ashCloseShare(){
   </div>
   <div class="panel-content" style="overflow-y:auto; flex:1; padding:12px 14px 40px;">
    <div class="uc-wrap">
-    <div class="uc-card">
-      <p class="uc-h">1. Item chuno</p>
-      <input type="text" id="ucSearch" placeholder="Search item..." oninput="ucFilter()" style="width:100%;margin-bottom:8px;">
-      <select id="ucItem" onchange="ucLoad()" style="width:100%;"></select>
-    </div>
-    <div class="uc-card">
-      <p class="uc-h">2. Conversion levels (Manage Units se)</p>
-      <div style="font-size:12px;color:#64748b;margin:-4px 0 10px;">Example: 1 Tray = 30 Pieces, phir 1 Pieces = 50 Gram</div>
-      <div id="ucLevels"></div>
-      <button type="button" class="uc-btn" style="background:#0ea5e9;width:100%;" onclick="ucAddLevel()">+ ADD LEVEL</button>
-    </div>
-    <div class="uc-card">
-      <p class="uc-h">Result</p>
-      <div id="ucPrev" class="uc-prev"></div>
-    </div>
-    <div style="display:flex;gap:10px;margin-bottom:12px;">
-      <button type="button" class="uc-btn" style="background:#0d9488;flex:2;" onclick="ucSave()">SAVE</button>
-      <button type="button" class="uc-btn" style="background:#ef4444;flex:1;" onclick="ucClear()">CLEAR</button>
-    </div>
-    <div id="ucMsg" style="font-weight:800;font-size:13px;min-height:18px;margin-bottom:10px;"></div>
     <div class="uc-card" id="ucSavedBox" style="display:none;">
-      <p class="uc-h">Saved converters</p>
-      <div id="ucSaved"></div>
+      <p class="uc-h"><span>Saved converters</span><em id="ucSavedCount">0</em></p>
+      <div id="ucSaved" class="uc-grid"></div>
+    </div>
+    <div class="uc-main">
+      <div class="uc-card">
+        <p class="uc-h"><span>Item</span></p>
+        <div class="uc-sel">
+          <div id="ucPhoto" class="uc-ph"></div>
+          <div class="uc-selctl">
+            <input type="text" id="ucSearch" placeholder="Search item..." oninput="ucFilter()">
+            <select id="ucItem" onchange="ucLoad()"></select>
+          </div>
+        </div>
+      </div>
+      <div class="uc-card">
+        <p class="uc-h"><span>Conversion levels</span><button type="button" class="uc-mini" onclick="ucAddLevel()">+ Level</button></p>
+        <div style="font-size:11px;color:#94a3b8;margin:-4px 0 8px;">1 Tray = 30 Pieces, then 1 Pieces = 50 Gram</div>
+        <div id="ucLevels"></div>
+        <div id="ucPrev" class="uc-prev"></div>
+        <div class="uc-actions">
+          <div id="ucMsg"></div>
+          <button type="button" class="uc-sm uc-ghost" onclick="ucClear()">Clear</button>
+          <button type="button" class="uc-sm uc-pri" onclick="ucSave()">Save</button>
+        </div>
+      </div>
     </div>
    </div>
   </div>
@@ -6176,13 +6209,22 @@ function ashCloseShare(){
     cur=document.getElementById('ucItem').value;
     var e=cur&&UC[fk(cur)];
     levels=e&&arr(e.levels).length?healLv(e.levels):blank();
-    ucRender(); document.getElementById('ucMsg').textContent='';
+    ucRender(); document.getElementById('ucMsg').textContent=''; ucPhoto(); try{ saved(); }catch(e){}
   };
+  function imgOf(n){ var s=(typeof stock!=='undefined'&&stock)?stock:[], k=nm(n).toLowerCase(); for(var i=0;i<s.length;i++){ if(nm(s[i].name).toLowerCase()===k) return s[i].img||''; } return ''; }
+  function thumb(n,sz){
+    var im=imgOf(n); if(im) return {style:'background-image:url(\''+String(im).replace(/'/g,'%27').replace(/"/g,'%22')+'\')',txt:''};
+    return {style:'',txt:esc((nm(n)[0]||'?').toUpperCase())};
+  }
+  function ucPhoto(){
+    var el=document.getElementById('ucPhoto'); if(!el) return; var t=thumb(cur);
+    el.setAttribute('style',t.style); el.innerHTML=t.txt;
+  }
   function opt(sel){ return unitNames().map(function(u){ return '<option value="'+esc(u)+'"'+(u.toLowerCase()===nm(sel).toLowerCase()?' selected':'')+'>'+esc(u)+'</option>'; }).join(''); }
   function ucRender(){
     var h='';
     levels.forEach(function(l,i){
-      h+='<div class="uc-lv"><b>1</b><select onchange="ucLv('+i+',\'f\',this.value)">'+opt(l.f)+'</select><b>=</b><input type="number" inputmode="decimal" placeholder="Qty" value="'+esc(l.q)+'" oninput="ucLv('+i+',\'q\',this.value)"><select onchange="ucLv('+i+',\'t\',this.value)">'+opt(l.t)+'</select>'+(levels.length>1?'<button type="button" class="uc-del" onclick="ucDelLevel('+i+')" aria-label="Delete level"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2L12 12M12 2L2 12" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button>':'')+'</div>';
+      h+='<div class="uc-lv"><b>1</b><select onchange="ucLv('+i+',\'f\',this.value)">'+opt(l.f)+'</select><b>=</b><input type="number" inputmode="decimal" placeholder="Qty" value="'+esc(l.q)+'" oninput="ucLv('+i+',\'q\',this.value)"><select onchange="ucLv('+i+',\'t\',this.value)">'+opt(l.t)+'</select>'+(levels.length>1?'<button type="button" class="uc-del" onclick="ucDelLevel('+i+')" aria-label="Delete level"><svg width="12" height="12" viewBox="0 0 14 14"><path d="M2 2L12 12M12 2L2 12" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button>':'<span class="uc-nodel"></span>')+'</div>';
     });
     document.getElementById('ucLevels').innerHTML=h; ucPrev();
   }
@@ -6205,10 +6247,19 @@ function ashCloseShare(){
     });
     document.getElementById('ucPrev').innerHTML=h||'<div class="w">Koi conversion set nahi</div>';
   }
+  function sumOf(e){
+    var lv=arr(e&&e.levels), m=gramsMap(lv), best=null, seen={gram:1,kg:1};
+    lv.forEach(function(l){ if(!l) return; [l.f,l.t].forEach(function(u){ var s=nm(u),k=s.toLowerCase(); if(!s||seen[k]||m[k]===undefined) return; seen[k]=1; if(!best||m[k]>best.g) best={n:s,g:m[k]}; }); });
+    return best?('1 '+best.n+' = '+r3(best.g)+' g'):'';
+  }
   function saved(){
-    var keys=Object.keys(UC).filter(function(k){ return UC[k]&&UC[k].name; });
+    var keys=Object.keys(UC).filter(function(k){ return UC[k]&&UC[k].name; }).sort(function(a,b){ return String(UC[a].name).localeCompare(String(UC[b].name)); });
     document.getElementById('ucSavedBox').style.display=keys.length?'block':'none';
-    document.getElementById('ucSaved').innerHTML=keys.map(function(k){ return '<span class="uc-chip" onclick="ucPick(\''+esc(String(UC[k].name).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')">'+esc(UC[k].name)+'</span>'; }).join('');
+    document.getElementById('ucSavedCount').textContent=keys.length;
+    document.getElementById('ucSaved').innerHTML=keys.map(function(k){
+      var n=UC[k].name, t=thumb(n), on=nm(n).toLowerCase()===nm(cur).toLowerCase();
+      return '<div class="uc-sc'+(on?' on':'')+'" onclick="ucPick(\''+esc(String(n).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')"><div class="uc-th" style="'+t.style+'">'+t.txt+'</div><div class="uc-tx"><b>'+esc(n)+'</b><span>'+esc(sumOf(UC[k]))+'</span></div></div>';
+    }).join('');
   }
   window.ucPick=function(n){ document.getElementById('ucSearch').value=''; ucFilter(); document.getElementById('ucItem').value=n; ucLoad(); };
   function persist(){ try{ localStorage.setItem(LS,JSON.stringify(UC)); }catch(e){} }
@@ -6246,6 +6297,27 @@ function ashCloseShare(){
     try{ localStorage.setItem(LU,JSON.stringify(UNITS)); }catch(e){} liveRefresh();
   }); }catch(e){}
   try{ db.ref('unit_converter').on('value',function(sn){ UC=sn.val()||{}; persist(); liveRefresh(); }); }catch(e){}
+})();
+</script>
+
+<script id="ash-fullscreen-js">
+/* PC (Windows 7/8/10/11): open maximized and go full screen on the first click / key press */
+(function(){
+  if(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')) return;
+  var isTop=(window.parent===window), tried=false, posted=false;
+  if(isTop){ try{ window.moveTo(0,0); window.resizeTo(screen.availWidth,screen.availHeight); }catch(e){} }
+  function enter(){
+    if(tried||!isTop) return; tried=true;
+    var el=document.documentElement, rq=el.requestFullscreen||el.webkitRequestFullscreen||el.msRequestFullscreen;
+    try{ if(rq&&!document.fullscreenElement&&!window.matchMedia('(display-mode: fullscreen)').matches){ var p=rq.call(el); if(p&&p.catch) p.catch(function(){ tried=false; }); } }catch(e){ tried=false; }
+  }
+  function first(e){
+    if(e.type==='keydown'&&(e.key==='Escape'||e.key==='F11')) return;
+    if(isTop){ enter(); }
+    else if(!posted){ posted=true; try{ window.parent.postMessage({type:'ASH_FS'},'*'); }catch(x){} }
+  }
+  ['pointerdown','keydown'].forEach(function(t){ document.addEventListener(t,first,true); });
+  if(isTop) window.addEventListener('message',function(e){ if(e.data&&e.data.type==='ASH_FS') enter(); });
 })();
 </script>
 
