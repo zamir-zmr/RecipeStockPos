@@ -8621,6 +8621,27 @@ function closeExpenses(){
   window.addEventListener('focus', req);
 })();
 </script>
+<script id="ash-fullscreen-js">
+/* PC (Windows 7/8/10/11): open maximized and go full screen on the first click / key press */
+(function(){
+  if(/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent||'')) return;
+  var isTop=(window.parent===window), tried=false, posted=false;
+  if(isTop){ try{ window.moveTo(0,0); window.resizeTo(screen.availWidth,screen.availHeight); }catch(e){} }
+  function enter(){
+    if(tried||!isTop) return; tried=true;
+    var el=document.documentElement, rq=el.requestFullscreen||el.webkitRequestFullscreen||el.msRequestFullscreen;
+    try{ if(rq&&!document.fullscreenElement&&!window.matchMedia('(display-mode: fullscreen)').matches){ var p=rq.call(el); if(p&&p.catch) p.catch(function(){ tried=false; }); } }catch(e){ tried=false; }
+  }
+  function first(e){
+    if(e.type==='keydown'&&(e.key==='Escape'||e.key==='F11')) return;
+    if(isTop){ enter(); }
+    else if(!posted){ posted=true; try{ window.parent.postMessage({type:'ASH_FS'},'*'); }catch(x){} }
+  }
+  ['pointerdown','keydown'].forEach(function(t){ document.addEventListener(t,first,true); });
+  if(isTop) window.addEventListener('message',function(e){ if(e.data&&e.data.type==='ASH_FS') enter(); });
+})();
+</script>
+
 </body>
 </html>
 
