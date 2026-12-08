@@ -47,8 +47,13 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     
+    <script>
+    /* SECURITY SWITCH: false = old login (works with open Firebase rules). true = Firebase Authentication + role rules (database.rules.json). */
+    if (typeof window.ASH_AUTH_ENFORCED === 'undefined') window.ASH_AUTH_ENFORCED = false;
+    </script>
     <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     
@@ -7768,7 +7773,7 @@ async function runSalesExport() {
         };
         img.src=src;
     }
-    var syncCache=null, accCache=null, accLoaded=false;
+    var syncCache=null, accCache=null, accLoaded=!!window.ASH_AUTH_ENFORCED;
     function accKey(u){ return String(u).replace(/[.#$\/\[\]]/g,'_'); }
     function accToTree(arr){
         var o={managers:{},users:{}};
@@ -7794,7 +7799,7 @@ async function runSalesExport() {
     }
     function buildSync(){
         var d={}; for(var k in syncCache) if(k!=='asb_accounts') d[k]=syncCache[k];
-        if(accCache) d.asb_acc2=JSON.stringify(accToArr(accCache));
+        if(accCache && !window.ASH_AUTH_ENFORCED) d.asb_acc2=JSON.stringify(accToArr(accCache));
         return d;
     }
     function sendSync(){ if(syncCache===null||!accLoaded) return; reply({type:'POS_SYNC_ALL',data:buildSync()}); }
@@ -7812,7 +7817,7 @@ async function runSalesExport() {
             });
         }catch(e){}
     }
-    db.ref('accounts').on('value',function(sn){ accCache=sn.val(); accLoaded=true; sendSync(); seedTestAccount(); });
+    if(!window.ASH_AUTH_ENFORCED) db.ref('accounts').on('value',function(sn){ accCache=sn.val(); accLoaded=true; sendSync(); seedTestAccount(); });
     try{ db.ref('pos_sync/asb_accounts').remove(); }catch(e){}
     var logoCache=null;
     function sendLogo(){ reply({type:'LOGO_SYNC',logo:logoCache}); }
@@ -7831,6 +7836,7 @@ async function runSalesExport() {
         if(d.type==='BRANCH_SALES_SUB'){ bsStart(); return; }
         if(d.type==='BRANCH_SALES_UNSUB'){ bsStop(); return; }
         if(d.type==='POS_SYNC_SET' && d.key==='asb_acc2'){
+            if(window.ASH_AUTH_ENFORCED) return;   /* accounts live in Firebase Auth + users/<uid> now */
             if(d.value===null||d.value===undefined) db.ref('accounts').remove();
             else { try{ db.ref('accounts').set(accToTree(JSON.parse(d.value))); }catch(x){} }
             return;
@@ -8895,6 +8901,98 @@ window.saveEditDist=async function(){
 })();
 </script>
 
+<script id="ash-auth-bridge">
+/* Firebase Authentication bridge (POS iframe <-> Firebase Auth).  Roles live in  users/<uid> = {username, role:'manager'|'user'}  */
+(function(){
+  var ENF = !!window.ASH_AUTH_ENFORCED;
+  if (!(window.firebase && firebase.auth)) return;
+  var auth = firebase.auth(), rdb = firebase.database(), DOM = '@ashbakes.app', CFG = null;
+  /* raw root ref: firebase.database().ref() is branch-prefixed by the app, but users/ is global (not per-branch) */
+  function R(p){ return (window._rootRef || rdb.ref.bind(rdb))(p); }
+  try { CFG = firebase.app().options; } catch (e) {}
+  function emailOf(u){ return String(u || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '') + DOM; }
+  function frameWin(){ var f = document.getElementById('posFrame'); return f && f.contentWindow; }
+  function reply(m){ var w = frameWin(); if (w) { try { w.postMessage(m, '*'); } catch (e) {} } }
+  function msgOf(e){
+    var c = (e && e.code) || '';
+    if (c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-credential' || c === 'auth/invalid-login-credentials' || c === 'auth/invalid-email') return 'Incorrect username or password';
+    if (c === 'auth/too-many-requests') return 'Too many attempts. Please try again later';
+    if (c === 'no-role') return 'No access role assigned to this account. Ask a Manager';
+    if (c === 'auth/email-already-in-use') return 'This username already exists';
+    if (c === 'auth/weak-password') return 'Password must be at least 6 characters';
+    if (c === 'auth/network-request-failed') return 'No internet connection';
+    if (c === 'PERMISSION_DENIED' || /permission/i.test((e && e.message) || '')) return 'Permission denied (Manager only)';
+    return (e && e.message) || 'Something went wrong';
+  }
+  function secApp(){ try { return firebase.app('ashsec'); } catch (e) { return firebase.initializeApp(CFG, 'ashsec'); } }
+  async function createAcc(u, p, r){
+    var sa = secApp().auth(), cred;
+    try { cred = await sa.createUserWithEmailAndPassword(emailOf(u), p); }
+    catch (e) { if (e.code === 'auth/email-already-in-use') cred = await sa.signInWithEmailAndPassword(emailOf(u), p); else throw e; }
+    await R('users/' + cred.user.uid).set({ username: String(u).trim(), role: r });
+    try { await sa.signOut(); } catch (e) {}
+    return cred.user.uid;
+  }
+  async function listUsers(){
+    var v = (await R('users').once('value')).val() || {};
+    return Object.keys(v).map(function(k){ return { uid: k, u: (v[k] && v[k].username) || k, r: (v[k] && v[k].role) || 'user' }; })
+      .sort(function(a, b){ return (a.r === b.r ? 0 : a.r === 'manager' ? -1 : 1) || String(a.u).localeCompare(String(b.u)); });
+  }
+  function needMgr(){ if (window.posRole !== 'manager') { var e = new Error('Manager access only'); e.code = 'PERMISSION_DENIED'; throw e; } }
+  window.addEventListener('message', async function(e){
+    var w = frameWin(); if (!w || e.source !== w) return;
+    var d = e.data; if (!d || typeof d.type !== 'string' || d.type.indexOf('AUTH_') !== 0) return;
+    try {
+      if (d.type === 'AUTH_LOGIN') {
+        var cred = await auth.signInWithEmailAndPassword(emailOf(d.u), String(d.p));
+        var v = (await R('users/' + cred.user.uid).once('value')).val();
+        if (!v || (v.role !== 'manager' && v.role !== 'user')) { try { await auth.signOut(); } catch (x) {} var ne = new Error('no role'); ne.code = 'no-role'; throw ne; }
+        reply({ type: 'AUTH_RESULT', ok: true, user: v.username || d.u, role: v.role, uid: cred.user.uid });
+        setTimeout(function(){ location.reload(); }, 450);   /* reload so every listener starts with the signed-in session */
+      } else if (d.type === 'AUTH_STATE_REQ') {
+        var un = auth.onAuthStateChanged(function(u){ un(); reply({ type: 'AUTH_STATE', signedIn: !!u }); });
+      } else if (d.type === 'AUTH_LOGOUT') {
+        try { await auth.signOut(); } catch (x) {}
+        location.reload();
+      } else if (d.type === 'AUTH_USERS_REQ') {
+        needMgr(); reply({ type: 'AUTH_USERS', list: await listUsers() });
+      } else if (d.type === 'AUTH_ADD') {
+        needMgr(); await createAcc(d.u, String(d.p), d.r === 'manager' ? 'manager' : 'user');
+        reply({ type: 'AUTH_OP', ok: true, msg: 'Account created', list: await listUsers() });
+      } else if (d.type === 'AUTH_SETROLE') {
+        needMgr(); var cur = await listUsers();
+        if (d.r !== 'manager' && cur.filter(function(x){ return x.r === 'manager' && x.uid !== d.uid; }).length < 1) { var le = new Error('At least one Manager is required'); throw le; }
+        await R('users/' + d.uid + '/role').set(d.r === 'manager' ? 'manager' : 'user');
+        reply({ type: 'AUTH_OP', ok: true, msg: 'Role updated', list: await listUsers() });
+      } else if (d.type === 'AUTH_DEL') {
+        needMgr(); var cu = auth.currentUser;
+        if (cu && cu.uid === d.uid) throw new Error('You cannot delete your own account');
+        var all = await listUsers(), tgt = all.filter(function(x){ return x.uid === d.uid; })[0];
+        if (tgt && tgt.r === 'manager' && all.filter(function(x){ return x.r === 'manager'; }).length <= 1) throw new Error('At least one Manager is required');
+        await R('users/' + d.uid).remove();
+        reply({ type: 'AUTH_OP', ok: true, msg: 'Access removed', list: await listUsers() });
+      } else if (d.type === 'AUTH_PW') {
+        var u = auth.currentUser; if (!u) throw new Error('Not signed in');
+        await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, String(d.old)));
+        await u.updatePassword(String(d.nw));
+        reply({ type: 'AUTH_OP', ok: true, msg: 'Password changed successfully' });
+      } else if (d.type === 'AUTH_MIGRATE') {
+        needMgr(); var res = [];
+        for (var i = 0; i < (d.items || []).length; i++) {
+          var it = d.items[i];
+          try { await createAcc(it.u, String(it.p), it.r === 'manager' ? 'manager' : 'user'); res.push({ u: it.u, ok: true }); }
+          catch (er) { res.push({ u: it.u, ok: false, msg: msgOf(er) }); }
+        }
+        reply({ type: 'AUTH_MIG', results: res });
+      }
+    } catch (err) {
+      var out = { type: d.type === 'AUTH_LOGIN' ? 'AUTH_RESULT' : 'AUTH_OP', ok: false, msg: msgOf(err) };
+      reply(out);
+    }
+  });
+  if (ENF) auth.onAuthStateChanged(function(u){ if (!u) reply({ type: 'AUTH_FORCE_LOGOUT' }); });
+})();
+</script>
 </body>
 </html>
 <style id="idx-landscape-compact">

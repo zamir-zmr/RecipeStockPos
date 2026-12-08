@@ -6532,6 +6532,7 @@ input[type="checkbox"] { accent-color: #0d9488; }
 
     /* ---- POS activity sync (sales, tickets, bill count, logs) via Firebase ---- */
     var SYNC_KEYS = ['asb_deleted_bills','asb_expenses','asb_expense_cats','asb_exp_open','asb_exp_open_skip','asb_sales_logs','asb_bill_count','asb_last_date','asb_tickets_used','asb_tickets_pending','asb_tickets_settled','asb_ticket_date','asb_ticket_carts','asb_stock_add_log','asb_waste_log','asb_delete_password','asb_acc2','asb_zero_stock_block','asb_show_dash_inventory','asb_show_dash_purchase','asb_show_dash_danger','asb_show_reports_backup','asb_show_ticket_bill','asb_show_inv_mod','asb_inv_next','asb_shop_info','asb_bill_design','asb_currency','asb_show_order_pay','asb_cat_photos','asb_icon_lib'];
+    try { if (window.parent !== window && window.parent.ASH_AUTH_ENFORCED) SYNC_KEYS = SYNC_KEYS.filter(function(k){ return k !== 'asb_acc2'; }); } catch(e){}
     var ARRAY_KEYS = { asb_deleted_bills:1, asb_sales_logs:1, asb_stock_add_log:1, asb_waste_log:1 };
     var applyingRemote = false, timers = {}, remoteSeen = false, lastLocalWrite = {};
     var _origSet = Storage.prototype.setItem, _origRemove = Storage.prototype.removeItem;
@@ -6886,9 +6887,10 @@ body.role-user #spwBtn{display:none!important}
 <script>
 (function(){
   var KEY='asb_acc2', SES='asb_session';
+  function ENF(){ try{ return !!(window.parent!==window && window.parent.ASH_AUTH_ENFORCED); }catch(e){ return false; } }
   window.getAccounts=function(){ try{ var a=JSON.parse(localStorage.getItem(KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
   window.saveAccounts=function(a){ localStorage.setItem(KEY, JSON.stringify(a)); };
-  window.authEnsureSeed=function(){ if(!getAccounts().length) saveAccounts([{u:'Zamir',p:'admin',r:'manager'},{u:'Peter',p:'admin',r:'manager'},{u:'Mariana',p:'admin',r:'user'}]); };
+  window.authEnsureSeed=function(){ if(ENF()) return; if(!getAccounts().length) saveAccounts([{u:'Zamir',p:'admin',r:'manager'},{u:'Peter',p:'admin',r:'manager'},{u:'Mariana',p:'admin',r:'user'}]); };
   function nz(s){ return String(s==null?'':s).replace(/[\u200B-\u200D\uFEFF\u00A0]/g,'').trim(); }
   window.nz=nz;
   function getSes(){ try{ return JSON.parse(localStorage.getItem(SES)||'null'); }catch(e){ return null; } }
@@ -6913,7 +6915,15 @@ body.role-user #spwBtn{display:none!important}
     }
   }
   window.authRevalidate=function(){ var a=validSes(); if(!a && getSes()){ localStorage.removeItem(SES); post(null); } apply(a); };
+  function enfLogin(){
+    var u=nz(document.getElementById('lgUser').value), p=document.getElementById('lgPass').value;
+    var msg=document.getElementById('loginMsg');
+    if(!u||!p){ msg.style.color='#ef4444'; msg.textContent='Enter username and password'; return; }
+    msg.style.color='#94a3b8'; msg.textContent='Signing in...';
+    try{ window.parent.postMessage({type:'AUTH_LOGIN',u:u,p:p},'*'); }catch(e){}
+  }
   window.doLogin=function(){
+    if(ENF()){ enfLogin(); return; }
     var u=nz(document.getElementById('lgUser').value).toLowerCase(), p=nz(document.getElementById('lgPass').value);
     var msg=document.getElementById('loginMsg');
     var acc=getAccounts();
@@ -6927,10 +6937,29 @@ body.role-user #spwBtn{display:none!important}
     try{ if(typeof showDashboardDefault==='function') showDashboardDefault(); }catch(e){}
   };
   window.doLogout=function(){
+    if(ENF()){ localStorage.removeItem(SES); localStorage.removeItem(KEY); try{ window.parent.postMessage({type:'AUTH_LOGOUT'},'*'); }catch(e){} return; }
     localStorage.removeItem(SES); post(null);
     setTimeout(function(){ location.reload(); },150);
   };
   window.authCurrent=validSes;
+  window.addEventListener('message',function(e){
+    if(e.source!==window.parent || !e.data || typeof e.data.type!=='string') return;
+    var d=e.data, msg=document.getElementById('loginMsg');
+    if(d.type==='AUTH_RESULT' && ENF()){
+      if(d.ok){
+        localStorage.setItem(KEY, JSON.stringify([{u:d.user,p:'__auth__',r:d.role}]));
+        localStorage.setItem(SES, JSON.stringify({u:d.user,p:'__auth__'}));
+        document.getElementById('lgPass').value='';
+        if(msg){ msg.style.color='#94a3b8'; msg.textContent='Enter your username and password'; }
+        apply(validSes());
+        try{ if(typeof showDashboardDefault==='function') showDashboardDefault(); }catch(x){}
+      } else if(msg){ msg.style.color='#ef4444'; msg.textContent='❌ '+(d.msg||'Login failed'); }
+    }
+    if((d.type==='AUTH_FORCE_LOGOUT' || (d.type==='AUTH_STATE' && !d.signedIn)) && ENF()){
+      if(getSes()){ localStorage.removeItem(SES); localStorage.removeItem(KEY); post(null); apply(null); }
+    }
+  });
+  if(ENF()) setTimeout(function(){ try{ window.parent.postMessage({type:'AUTH_STATE_REQ'},'*'); }catch(e){} },400);
   apply(validSes());
   setTimeout(authEnsureSeed,3500);
   setTimeout(function(){ var a=validSes(); if(a) post(a); },1200);
@@ -8642,6 +8671,75 @@ function closeExpenses(){
 })();
 </script>
 
+<script id="ash-auth-ui">
+(function(){
+  function ENF(){ try{ return !!(window.parent!==window && window.parent.ASH_AUTH_ENFORCED); }catch(e){ return false; } }
+  function post(m){ try{ window.parent.postMessage(m,'*'); }catch(e){} }
+  var users=[];
+  var _refresh=window.refreshPwManagerUI, _open=window.openPwManageModal, _submit=window.submitPwStep;
+  function me(){ try{ var s=JSON.parse(localStorage.getItem('asb_session')||'null'); return s?String(s.u).toLowerCase():''; }catch(e){ return ''; } }
+  function renderEnf(){
+    var m=users.filter(function(x){return x.r==='manager';}).length, u=users.length-m;
+    var st=document.getElementById('pwMgrStatus'); if(st){ st.style.display=''; st.innerText='👑 '+m+' Manager'+(m===1?'':'s')+'  •  👤 '+u+' User'+(u===1?'':'s'); }
+    var box=document.getElementById('pwMgrList'); if(!box) return; box.style.display='';
+    var mine=me();
+    box.innerHTML=users.map(function(x,i){
+      var isMe=String(x.u).toLowerCase()===mine, mg=x.r==='manager';
+      return '<div style="border:2px solid '+(mg?'#3b82f6':'#10b981')+';border-radius:16px;padding:14px 16px;margin-bottom:12px;background:'+(mg?'#eff6ff':'#ecfdf5')+';display:flex;align-items:center;gap:10px;">'
+        +'<div style="flex:1;min-width:0;"><div style="font-size:11px;font-weight:800;color:'+(mg?'#1d4ed8':'#047857')+';letter-spacing:.6px;">'+(mg?'👑 MANAGER':'👤 USER')+(isMe?' · YOU':'')+'</div>'
+        +'<div style="font-size:16px;font-weight:800;color:#0f172a;word-break:break-all;">'+esc(x.u)+'</div></div>'
+        +(isMe?'<button onclick="enfChangePw()" title="Change my password" style="background:#fff;border:1.5px solid #3b82f6;color:#1d4ed8;width:40px;height:40px;border-radius:12px;font-size:16px;cursor:pointer;">🔑</button>':'')
+        +(!isMe?'<button onclick="enfToggleRole('+i+')" title="Change role" style="background:#fff;border:1.5px solid #6366f1;color:#4338ca;width:40px;height:40px;border-radius:12px;font-size:16px;cursor:pointer;">⇄</button>'
+               +'<button onclick="enfDel('+i+')" title="Remove access" style="background:#fff;border:1.5px solid #ef4444;color:#b91c1c;width:40px;height:40px;border-radius:12px;font-size:16px;cursor:pointer;">🗑️</button>':'')
+        +'</div>';
+    }).join('')||'<p style="text-align:center;color:#94a3b8;">No accounts</p>';
+  }
+  function migrateCard(){
+    var box=document.getElementById('pwMgrList'); if(!box||!window.isManager||!isManager()) return;
+    box.insertAdjacentHTML('afterbegin','<button onclick="enfMigrate()" style="width:100%;text-align:left;background:#fffbeb;border:2px solid #f59e0b;color:#b45309;padding:14px 16px;border-radius:16px;font-size:14px;font-weight:800;cursor:pointer;margin-bottom:12px;">🔐 Migrate these accounts to Firebase Auth (one-time)</button>');
+  }
+  window.refreshPwManagerUI=function(){ if(ENF()){ renderEnf(); return; } _refresh(); migrateCard(); };
+  window.openPwManageModal=function(){ if(ENF()) post({type:'AUTH_USERS_REQ'}); return _open.apply(this,arguments); };
+  window.enfChangePw=function(){ openPwStep('chgOld','Change Password','Enter your current password','➡️ Next','🔑',false); };
+  window.enfToggleRole=function(i){ var x=users[i]; if(!x) return; post({type:'AUTH_SETROLE',uid:x.uid,r:x.r==='manager'?'user':'manager'}); };
+  window.enfDel=function(i){ var x=users[i]; if(!x) return; appConfirm('Remove access for "'+x.u+'" ?',function(){ post({type:'AUTH_DEL',uid:x.uid}); },{title:'Remove Account',icon:'🗑️',okText:'Remove',danger:true}); };
+  window.submitPwStep=function(){
+    if(!ENF()) return _submit.apply(this,arguments);
+    var u=window.nz(document.getElementById('pwStepUser').value), p=document.getElementById('pwStepInput').value, mode=_pwStepMode;
+    if(mode==='addUser'||mode==='addManager'){
+      if(!u||!p){ showAppAlert('⚠️ Required','Please enter both username and password'); return; }
+      if(p.length<6){ showAppAlert('⚠️ Weak password','Password must be at least 6 characters'); return; }
+      post({type:'AUTH_ADD',u:u,p:p,r:mode==='addManager'?'manager':'user'}); closePwStep();
+    } else if(mode==='chgOld'){
+      if(!p){ showAppAlert('⚠️ Required','Enter your current password'); return; }
+      window._pwOldTmp=p; closePwStep(); openPwStep('chgNew','Change Password','Enter your new password (min 6 characters)','✅ Save','🔑',false);
+    } else if(mode==='chgNew'){
+      if(p.length<6){ showAppAlert('⚠️ Weak password','Password must be at least 6 characters'); return; }
+      post({type:'AUTH_PW',old:window._pwOldTmp||'',nw:p}); window._pwOldTmp=''; closePwStep();
+    }
+  };
+  window.enfMigrate=function(){
+    var acc=getAccounts().filter(function(a){ return window.nz(a.u).toLowerCase()!=='test'; }), items=[], skipped=[];
+    acc.forEach(function(a){
+      var p=window.nz(a.p);
+      if(p.length<6){ var np=window.prompt('Firebase needs a password of 6+ characters.\nNew password for "'+a.u+'":',''); np=np?np.trim():''; if(np.length<6){ skipped.push(a.u); return; } p=np; }
+      items.push({u:a.u,p:p,r:a.r});
+    });
+    if(!items.length){ showAppAlert('Nothing to migrate','No account was prepared'); return; }
+    window._enfSkipped=skipped; post({type:'AUTH_MIGRATE',items:items});
+    showAppAlert('⏳ Migrating','Creating accounts... please wait');
+  };
+  window.addEventListener('message',function(e){
+    if(e.source!==window.parent||!e.data||typeof e.data.type!=='string') return; var d=e.data;
+    if(d.type==='AUTH_USERS'){ users=d.list||[]; refreshPwManagerUI(); }
+    if(d.type==='AUTH_OP'){ if(d.list) users=d.list; showAppAlert(d.ok?'✅ Success':'⚠️ Failed',d.msg||''); refreshPwManagerUI(); }
+    if(d.type==='AUTH_MIG'){
+      var ok=(d.results||[]).filter(function(r){return r.ok;}).length, bad=(d.results||[]).filter(function(r){return !r.ok;}).map(function(r){return r.u+': '+r.msg;});
+      showAppAlert(ok?'✅ Migration done':'⚠️ Migration failed', ok+' account(s) created in Firebase Auth.'+((window._enfSkipped||[]).length?'\nSkipped: '+window._enfSkipped.join(', '):'')+(bad.length?'\nFailed: '+bad.join('; '):'')+'\n\nNext: publish database.rules.json and set ASH_AUTH_ENFORCED = true.');
+    }
+  });
+})();
+</script>
 </body>
 </html>
 

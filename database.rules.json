@@ -1,0 +1,39 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "users": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'manager'",
+      ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'manager'",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'manager')",
+        ".validate": "newData.child('role').val() === 'manager' || newData.child('role').val() === 'user'",
+        "role": {
+          ".validate": "newData.val() === 'manager' || newData.val() === 'user'"
+        },
+        "username": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length < 60"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+
+    "branchData": {
+      ".read": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'manager' || root.child('users').child(auth.uid).child('role').val() === 'user')",
+      ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'manager' || root.child('users').child(auth.uid).child('role').val() === 'user')"
+    },
+
+    "allowed_devices": {
+      ".read": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'manager' || root.child('users').child(auth.uid).child('role').val() === 'user')",
+      ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'manager' || root.child('users').child(auth.uid).child('role').val() === 'user')"
+    },
+
+    "accounts": {
+      ".read": false,
+      ".write": false
+    }
+  }
+}
