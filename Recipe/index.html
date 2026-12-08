@@ -1442,6 +1442,7 @@ const firebaseConfig = {
 if (!firebase.apps.length) {
     firebase.initializeApp(firebaseConfig);
 }
+try { if (firebase.auth) firebase.auth(); } catch (e) {}   /* start Auth before the database so listeners carry the signed-in token */
 const _rawDb = firebase.database();
 window.BRANCH = (function(){ try{ var b = localStorage.getItem('asb_branch'); return b === 'mumbai' ? 'mumbai' : 'delhi'; }catch(e){ return 'delhi'; } })();
 // Recipe data lives at branchData/<branch>/recipe/...  (device lock list stays global)
