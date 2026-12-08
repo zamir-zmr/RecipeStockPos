@@ -1413,6 +1413,8 @@ const _origOpenSharePanel = typeof openSharePanel === 'function' ? openSharePane
         measurementId: "G-3GFRHHCBQL"
     };
     firebase.initializeApp(firebaseConfig);
+    /* Auth MUST start before the database: otherwise listeners attach without the signed-in token and secure rules deny them */
+    try { if (firebase.auth) firebase.auth(); } catch (e) {}
     const db = firebase.database();
     // ===== Branches: Al Hail / Al Khuwair  ->  every branch lives under branchData/<branch>/ =====
     // Shared (not branch-scoped): accounts, branchData itself, .info
