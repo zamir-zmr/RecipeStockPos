@@ -6888,6 +6888,14 @@ body.role-user #spwBtn{display:none!important}
 (function(){
   var KEY='asb_acc2', SES='asb_session';
   function ENF(){ try{ return !!(window.parent!==window && window.parent.ASH_AUTH_ENFORCED); }catch(e){ return false; } }
+  /* Secure mode: drop every OLD local account / session (plain passwords) - only Firebase-Auth sessions ('__auth__') are valid */
+  if(ENF()){ try{
+    var _a=JSON.parse(localStorage.getItem(KEY)||'[]'); if(!Array.isArray(_a)) _a=[];
+    var _k=_a.filter(function(x){ return x && x.p==='__auth__'; });
+    if(_k.length!==_a.length) localStorage.setItem(KEY, JSON.stringify(_k));
+    var _s=JSON.parse(localStorage.getItem(SES)||'null');
+    if(_s && _s.p!=='__auth__') localStorage.removeItem(SES);
+  }catch(e){} }
   window.getAccounts=function(){ try{ var a=JSON.parse(localStorage.getItem(KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
   window.saveAccounts=function(a){ localStorage.setItem(KEY, JSON.stringify(a)); };
   window.authEnsureSeed=function(){ if(ENF()) return; if(!getAccounts().length) saveAccounts([{u:'Zamir',p:'admin',r:'manager'},{u:'Peter',p:'admin',r:'manager'},{u:'Mariana',p:'admin',r:'user'}]); };

@@ -836,6 +836,10 @@ function _setAppModeReal(m){
 
 window.posRole=null;
 function setAppMode(m){
+    if(window.ASH_AUTH_ENFORCED && (m==='inv'||m==='rec') && window.posRole!=='manager'){
+        Swal.fire({ icon:'info', title:'Manager access only', text:'Please log in with a Manager account to open Inventory & Recipes.', confirmButtonColor:'#00bac3', width:'320px' });
+        return;
+    }
     if((m==='inv'||m==='rec') && window.posRole!=='manager'){
         Swal.fire({
             title:'<span style="font-size:16px;">Admin Access</span>',
@@ -8912,14 +8916,15 @@ window.saveEditDist=async function(){
   /* raw root ref: firebase.database().ref() is branch-prefixed by the app, but users/ is global (not per-branch) */
   function R(p){ return (window._rootRef || rdb.ref.bind(rdb))(p); }
   try { CFG = firebase.app().options; } catch (e) {}
-  function emailOf(u){ return String(u || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '') + DOM; }
+  /* login name: either a username (-> username@ashbakes.app) or a full e-mail created in Firebase Console */
+  function emailOf(u){ u = String(u || '').trim().toLowerCase(); if (u.indexOf('@') > 0) return u; return u.replace(/[^a-z0-9._-]/g, '') + DOM; }
   function frameWin(){ var f = document.getElementById('posFrame'); return f && f.contentWindow; }
   function reply(m){ var w = frameWin(); if (w) { try { w.postMessage(m, '*'); } catch (e) {} } }
   function msgOf(e){
     var c = (e && e.code) || '';
     if (c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-credential' || c === 'auth/invalid-login-credentials' || c === 'auth/invalid-email') return 'Incorrect username or password';
     if (c === 'auth/too-many-requests') return 'Too many attempts. Please try again later';
-    if (c === 'no-role') return 'No access role assigned to this account. Ask a Manager';
+    if (c === 'no-role') return 'No access role assigned. Ask a Manager to add UID: ' + (e.uid || '');
     if (c === 'auth/email-already-in-use') return 'This username already exists';
     if (c === 'auth/weak-password') return 'Password must be at least 6 characters';
     if (c === 'auth/network-request-failed') return 'No internet connection';
@@ -8948,8 +8953,8 @@ window.saveEditDist=async function(){
       if (d.type === 'AUTH_LOGIN') {
         var cred = await auth.signInWithEmailAndPassword(emailOf(d.u), String(d.p));
         var v = (await R('users/' + cred.user.uid).once('value')).val();
-        if (!v || (v.role !== 'manager' && v.role !== 'user')) { try { await auth.signOut(); } catch (x) {} var ne = new Error('no role'); ne.code = 'no-role'; throw ne; }
-        reply({ type: 'AUTH_RESULT', ok: true, user: v.username || d.u, role: v.role, uid: cred.user.uid });
+        if (!v || (v.role !== 'manager' && v.role !== 'user')) { try { await auth.signOut(); } catch (x) {} var ne = new Error('no role'); ne.code = 'no-role'; ne.uid = cred.user.uid; throw ne; }
+        reply({ type: 'AUTH_RESULT', ok: true, user: v.username || String(d.u).split('@')[0], role: v.role, uid: cred.user.uid });
         setTimeout(function(){ location.reload(); }, 450);   /* reload so every listener starts with the signed-in session */
       } else if (d.type === 'AUTH_STATE_REQ') {
         var un = auth.onAuthStateChanged(function(u){ un(); reply({ type: 'AUTH_STATE', signedIn: !!u }); });
