@@ -6968,6 +6968,11 @@ body.role-user #spwBtn{display:none!important}
     }
   });
   if(ENF()) setTimeout(function(){ try{ window.parent.postMessage({type:'AUTH_STATE_REQ'},'*'); }catch(e){} },400);
+  if(ENF()){ try{
+    var _lu=document.getElementById('lgUser'); if(_lu) _lu.placeholder='E-mail or username';
+    var _lm=document.getElementById('loginMsg');
+    if(_lm && !document.getElementById('enfTag')) _lm.insertAdjacentHTML('afterend','<div id="enfTag" style="text-align:center;margin:-14px 0 18px;font-size:12px;font-weight:800;color:#0d9488;">🔐 Secure login (Firebase) · use your e-mail &amp; password</div>');
+  }catch(e){} }
   apply(validSes());
   setTimeout(authEnsureSeed,3500);
   setTimeout(function(){ var a=validSes(); if(a) post(a); },1200);
@@ -8726,6 +8731,14 @@ function closeExpenses(){
       post({type:'AUTH_PW',old:window._pwOldTmp||'',nw:p}); window._pwOldTmp=''; closePwStep();
     }
   };
+  var _imps=window.invModPwSubmit;
+  window.invModPwSubmit=function(){
+    if(!ENF()) return _imps.apply(this,arguments);
+    var el=document.getElementById('invModPwInput'), er=document.getElementById('invModPwErr');
+    if(!el||!el.value){ if(er) er.innerText='Enter your password'; return; }
+    if(er) er.innerText='Checking...';
+    post({type:'AUTH_VERIFY',pw:el.value});
+  };
   window.enfMigrate=function(){
     var acc=getAccounts().filter(function(a){ return window.nz(a.u).toLowerCase()!=='test'; }), items=[], skipped=[];
     acc.forEach(function(a){
@@ -8739,6 +8752,11 @@ function closeExpenses(){
   };
   window.addEventListener('message',function(e){
     if(e.source!==window.parent||!e.data||typeof e.data.type!=='string') return; var d=e.data;
+    if(d.type==='AUTH_VERIFY_RES'){
+      var er2=document.getElementById('invModPwErr');
+      if(d.ok){ var act=_invModAction; invModPwClose(); if(act) act(); }
+      else if(er2){ er2.innerText='❌ Incorrect manager password'; }
+    }
     if(d.type==='AUTH_USERS'){ users=d.list||[]; refreshPwManagerUI(); }
     if(d.type==='AUTH_OP'){ if(d.list) users=d.list; showAppAlert(d.ok?'✅ Success':'⚠️ Failed',d.msg||''); refreshPwManagerUI(); }
     if(d.type==='AUTH_MIG'){

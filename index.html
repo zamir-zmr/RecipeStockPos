@@ -50,6 +50,8 @@
     <script>
     /* SECURITY SWITCH: false = old login (works with open Firebase rules). true = Firebase Authentication + role rules (database.rules.json). */
     if (typeof window.ASH_AUTH_ENFORCED === 'undefined') window.ASH_AUTH_ENFORCED = false;
+    /* if the database rules are already secure (detected once below), force secure login even when the switch above was left false */
+    try { if (localStorage.getItem('ash_secure_rules') === '1') window.ASH_AUTH_ENFORCED = true; } catch (e) {}
     </script>
     <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
@@ -8922,14 +8924,14 @@ window.saveEditDist=async function(){
   function reply(m){ var w = frameWin(); if (w) { try { w.postMessage(m, '*'); } catch (e) {} } }
   function msgOf(e){
     var c = (e && e.code) || '';
-    if (c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-credential' || c === 'auth/invalid-login-credentials' || c === 'auth/invalid-email') return 'Incorrect username or password';
+    if (c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-credential' || c === 'auth/invalid-login-credentials' || c === 'auth/invalid-email') return 'Incorrect e-mail/username or password [' + c.replace('auth/', '') + ']';
     if (c === 'auth/too-many-requests') return 'Too many attempts. Please try again later';
     if (c === 'no-role') return 'No access role assigned. Ask a Manager to add UID: ' + (e.uid || '');
     if (c === 'auth/email-already-in-use') return 'This username already exists';
     if (c === 'auth/weak-password') return 'Password must be at least 6 characters';
     if (c === 'auth/network-request-failed') return 'No internet connection';
     if (c === 'PERMISSION_DENIED' || /permission/i.test((e && e.message) || '')) return 'Permission denied (Manager only)';
-    return (e && e.message) || 'Something went wrong';
+    return ((e && e.code) ? '[' + e.code + '] ' : '') + ((e && e.message) || 'Something went wrong');
   }
   function secApp(){ try { return firebase.app('ashsec'); } catch (e) { return firebase.initializeApp(CFG, 'ashsec'); } }
   async function createAcc(u, p, r){
@@ -8983,6 +8985,11 @@ window.saveEditDist=async function(){
         await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, String(d.old)));
         await u.updatePassword(String(d.nw));
         reply({ type: 'AUTH_OP', ok: true, msg: 'Password changed successfully' });
+      } else if (d.type === 'AUTH_VERIFY') {
+        var cv = auth.currentUser; if (!cv) throw new Error('Not signed in');
+        await cv.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(cv.email, String(d.pw)));
+        var rv = (await R('users/' + cv.uid + '/role').once('value')).val();
+        reply({ type: 'AUTH_VERIFY_RES', ok: rv === 'manager' });
       } else if (d.type === 'AUTH_MIGRATE') {
         needMgr(); var res = [];
         for (var i = 0; i < (d.items || []).length; i++) {
@@ -8993,11 +9000,16 @@ window.saveEditDist=async function(){
         reply({ type: 'AUTH_MIG', results: res });
       }
     } catch (err) {
-      var out = { type: d.type === 'AUTH_LOGIN' ? 'AUTH_RESULT' : 'AUTH_OP', ok: false, msg: msgOf(err) };
+      var out = { type: d.type === 'AUTH_LOGIN' ? 'AUTH_RESULT' : (d.type === 'AUTH_VERIFY' ? 'AUTH_VERIFY_RES' : 'AUTH_OP'), ok: false, msg: msgOf(err) };
       reply(out);
     }
   });
   if (ENF) auth.onAuthStateChanged(function(u){ if (!u) reply({ type: 'AUTH_FORCE_LOGOUT' }); });
+  /* one-time probe: if the old plain-password node is already closed by the rules, switch the app to secure (Firebase) login automatically */
+  if (!ENF) {
+    R('accounts').once('value').then(function(){ try { localStorage.removeItem('ash_secure_rules'); } catch (e) {} })
+      .catch(function(e){ if (e && (e.code === 'PERMISSION_DENIED' || /permission_denied/i.test(e.message || ''))) { try { localStorage.setItem('ash_secure_rules', '1'); } catch (x) {} location.reload(); } });
+  }
 })();
 </script>
 </body>
