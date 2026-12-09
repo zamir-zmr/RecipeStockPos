@@ -8700,9 +8700,10 @@ function closeExpenses(){
       var isMe=String(x.u).toLowerCase()===mine, mg=x.r==='manager';
       return '<div style="border:2px solid '+(mg?'#3b82f6':'#10b981')+';border-radius:16px;padding:14px 16px;margin-bottom:12px;background:'+(mg?'#eff6ff':'#ecfdf5')+';display:flex;align-items:center;gap:10px;">'
         +'<div style="flex:1;min-width:0;"><div style="font-size:11px;font-weight:800;color:'+(mg?'#1d4ed8':'#047857')+';letter-spacing:.6px;">'+(mg?'👑 MANAGER':'👤 USER')+(isMe?' · YOU':'')+'</div>'
-        +'<div style="font-size:16px;font-weight:800;color:#0f172a;word-break:break-all;">'+esc(x.u)+'</div></div>'
+        +'<div style="font-size:16px;font-weight:800;color:#0f172a;word-break:break-all;">'+esc(x.u)+'</div>'
+        +(x.e?'<div style="font-size:12px;font-weight:600;color:#64748b;word-break:break-all;margin-top:2px;">'+esc(x.e)+'</div>':'')+'</div>'
         +(isMe?'<button onclick="enfChangePw()" title="Change my password" style="background:#fff;border:1.5px solid #3b82f6;color:#1d4ed8;width:40px;height:40px;border-radius:12px;font-size:16px;cursor:pointer;">🔑</button>':'')
-        +(!isMe?'<button onclick="enfToggleRole('+i+')" title="Change role" style="background:#fff;border:1.5px solid #6366f1;color:#4338ca;width:40px;height:40px;border-radius:12px;font-size:16px;cursor:pointer;">⇄</button>'
+        +(!isMe?'<button onclick="enfReset('+i+')" title="Send password reset e-mail" style="background:#fff;border:1.5px solid #6366f1;color:#4338ca;height:40px;padding:0 12px;border-radius:12px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">🔑 Change Password</button>'
                +'<button onclick="enfDel('+i+')" title="Remove access" style="background:#fff;border:1.5px solid #ef4444;color:#b91c1c;width:40px;height:40px;border-radius:12px;font-size:16px;cursor:pointer;">🗑️</button>':'')
         +'</div>';
     }).join('')||'<p style="text-align:center;color:#94a3b8;">No accounts</p>';
@@ -8714,15 +8715,31 @@ function closeExpenses(){
   window.refreshPwManagerUI=function(){ if(ENF()){ renderEnf(); return; } _refresh(); migrateCard(); };
   window.openPwManageModal=function(){ if(ENF()) post({type:'AUTH_USERS_REQ'}); return _open.apply(this,arguments); };
   window.enfChangePw=function(){ openPwStep('chgOld','Change Password','Enter your current password','➡️ Next','🔑',false); };
+  window.enfReset=function(i){
+    var x=users[i]; if(!x) return; var mail=x.e||'';
+    if(!mail){ mail=(window.prompt('E-mail address of "'+x.u+'" (password reset link will be sent here):','')||'').trim(); if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return; }
+    var m=mail;
+    appConfirm('Send password reset link to\n'+m+' ?',function(){ post({type:'AUTH_RESET',email:m,uid:x.uid,save:!x.e}); },{title:'Change Password',icon:'🔑',okText:'Send link'});
+  };
+  function emailEl(){
+    var e=document.getElementById('pwStepEmail');
+    if(!e){ var u=document.getElementById('pwStepUser'); e=document.createElement('input'); e.type='email'; e.id='pwStepEmail'; e.placeholder='Email address'; e.autocomplete='off'; e.setAttribute('autocapitalize','none'); e.setAttribute('style',u.getAttribute('style')); u.insertAdjacentElement('afterend',e); }
+    return e;
+  }
+  var _ops=window.openPwStep; window.openPwStep=function(){ var r=_ops.apply(this,arguments); var e=document.getElementById('pwStepEmail'); if(e){ e.style.display='none'; e.value=''; } return r; };
+  var _cps=window.closePwStep; window.closePwStep=function(){ var r=_cps.apply(this,arguments); var e=document.getElementById('pwStepEmail'); if(e){ e.style.display='none'; e.value=''; } return r; };
+  var _sas=window.startAddAccount; window.startAddAccount=function(role){ _sas(role); if(ENF()){ var e=emailEl(); e.style.display='block'; e.value=''; document.getElementById('pwStepSub').innerText='Enter username, email and password'; } };
   window.enfToggleRole=function(i){ var x=users[i]; if(!x) return; post({type:'AUTH_SETROLE',uid:x.uid,r:x.r==='manager'?'user':'manager'}); };
   window.enfDel=function(i){ var x=users[i]; if(!x) return; appConfirm('Remove access for "'+x.u+'" ?',function(){ post({type:'AUTH_DEL',uid:x.uid}); },{title:'Remove Account',icon:'🗑️',okText:'Remove',danger:true}); };
   window.submitPwStep=function(){
     if(!ENF()) return _submit.apply(this,arguments);
     var u=window.nz(document.getElementById('pwStepUser').value), p=document.getElementById('pwStepInput').value, mode=_pwStepMode;
     if(mode==='addUser'||mode==='addManager'){
-      if(!u||!p){ showAppAlert('⚠️ Required','Please enter both username and password'); return; }
+      var em=(document.getElementById('pwStepEmail')||{value:''}).value.trim();
+      if(!u||!p||!em){ showAppAlert('⚠️ Required','Please enter username, email and password'); return; }
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ showAppAlert('⚠️ Invalid email','Please enter a valid email address'); return; }
       if(p.length<6){ showAppAlert('⚠️ Weak password','Password must be at least 6 characters'); return; }
-      post({type:'AUTH_ADD',u:u,p:p,r:mode==='addManager'?'manager':'user'}); closePwStep();
+      post({type:'AUTH_ADD',u:u,e:em,p:p,r:mode==='addManager'?'manager':'user'}); closePwStep();
     } else if(mode==='chgOld'){
       if(!p){ showAppAlert('⚠️ Required','Enter your current password'); return; }
       window._pwOldTmp=p; closePwStep(); openPwStep('chgNew','Change Password','Enter your new password (min 6 characters)','✅ Save','🔑',false);
@@ -8752,6 +8769,10 @@ function closeExpenses(){
   };
   window.addEventListener('message',function(e){
     if(e.source!==window.parent||!e.data||typeof e.data.type!=='string') return; var d=e.data;
+    if(d.type==='AUTH_RESET_RES'){
+      if(d.ok) showAppAlert('✅ पासवर्ड रीसेट लिंक भेजा गया','पासवर्ड रीसेट लिंक ईमेल पर भेज दिया गया है:\n'+d.email+'\n\nलिंक खोलकर नया पासवर्ड सेट करें, फिर नए पासवर्ड से लॉग इन करें।');
+      else showAppAlert('⚠️ Failed',d.msg||'Could not send the reset e-mail');
+    }
     if(d.type==='AUTH_VERIFY_RES'){
       var er2=document.getElementById('invModPwErr');
       if(d.ok){ var act=_invModAction; invModPwClose(); if(act) act(); }
